@@ -91,7 +91,7 @@ component SideButton inherits Rectangle {
     callback clicked();
     height: 38px;
     border-radius: 6px;
-    background: root.selected ? Theme.selection-bg : (ta.has-hover ? #ffffff10 : transparent);
+    background: root.selected ? Theme.selection-bg : (ta.has-hover ? (Theme.dark ? #ffffff10 : Theme.hover-bg) : transparent);
 
     if root.selected: Rectangle {
         x: 2px; y: 8px; width: 3px; height: parent.height - 16px;

@@ -50,7 +50,7 @@ export component Services inherits VerticalLayout {
                 vertical-stretch: 1;
                 for row in root.rows: Rectangle {
                     height: 30px;
-                    background: ta.has-hover ? #ffffff0A : transparent;
+                    background: ta.has-hover ? (Theme.dark ? #ffffff0A : Theme.hover-bg) : transparent;
                     // Below the action buttons so they keep their clicks; it still
                     // catches double-click and right-click on the row body.
                     ta := TouchArea {

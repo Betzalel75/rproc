@@ -1,7 +1,7 @@
-import { Theme } from "theme.slint";
+import { Theme, ThemeMode } from "theme.slint";
 import { Card, Toggle, StatRow, Check, ThemedSlider } from "widgets.slint";
 import { RefreshPreset } from "structs.slint";
-import { ScrollView } from "std-widgets.slint";
+import { Button, ScrollView } from "std-widgets.slint";
 
 export component Settings inherits ScrollView {
     in property <[RefreshPreset]> presets;
@@ -16,8 +16,10 @@ export component Settings inherits ScrollView {
     in property <string> version;
     in property <string> build;
     in property <bool> french;
+    in property <ThemeMode> theme-mode;
 
     callback language-changed(bool);
+    callback theme-changed(ThemeMode);
     callback set-refresh(int);
     callback daemon-toggled(bool);
     callback attribution-toggled(bool);
@@ -48,6 +50,33 @@ export component Settings inherits ScrollView {
                         min-width: 76px;
                         checked: root.french;
                         toggled => { if (!root.french) { root.language-changed(true); } }
+                    }
+                }
+            }
+        }
+
+        Card {
+            VerticalLayout {
+                padding: 12px;
+                spacing: 8px;
+                Text { text: @tr("Appearance"); font-weight: 700; font-size: 15px; color: Theme.text; }
+                HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    Button {
+                        text: @tr("System default");
+                        primary: root.theme-mode == ThemeMode.system;
+                        clicked => { root.theme-changed(ThemeMode.system); }
+                    }
+                    Button {
+                        text: @tr("Light");
+                        primary: root.theme-mode == ThemeMode.light;
+                        clicked => { root.theme-changed(ThemeMode.light); }
+                    }
+                    Button {
+                        text: @tr("Dark");
+                        primary: root.theme-mode == ThemeMode.dark;
+                        clicked => { root.theme-changed(ThemeMode.dark); }
                     }
                 }
             }

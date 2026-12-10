@@ -2,6 +2,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 
+use crate::ThemeMode;
 use crate::i18n::{self, Lang};
 
 /// Shared, lock-free settings handle. Cloning is cheap (just an Arc bump);
@@ -26,6 +27,7 @@ pub struct Settings {
     gpu_enabled: Arc<AtomicBool>,
     /// UI language (0 = en, 1 = fr).
     lang: Arc<AtomicU8>,
+    theme: Arc<AtomicU8>,
 }
 
 impl Default for Settings {
@@ -38,6 +40,7 @@ impl Default for Settings {
             attribution_enabled: Arc::new(AtomicBool::new(false)),
             gpu_enabled: Arc::new(AtomicBool::new(true)),
             lang: Arc::new(AtomicU8::new(i18n::detect_system_lang() as u8)),
+            theme: Arc::new(AtomicU8::new(ThemeMode::System as u8)),
         }
     }
 }
@@ -81,6 +84,9 @@ impl Settings {
                         settings.lang.store(lang as u8, Ordering::Relaxed);
                     }
                 }
+                "theme" => settings
+                    .theme
+                    .store(ThemeMode::from_config(value) as u8, Ordering::Relaxed),
                 "attribution_enabled" => settings
                     .attribution_enabled
                     .store(matches!(value.trim(), "true" | "1"), Ordering::Relaxed),
@@ -132,6 +138,21 @@ impl Settings {
         self.save();
     }
 
+    pub fn theme(&self) -> ThemeMode {
+        match self.theme.load(Ordering::Relaxed) {
+            n if n == ThemeMode::Light as u8 => ThemeMode::Light,
+            n if n == ThemeMode::Dark as u8 => ThemeMode::Dark,
+            _ => ThemeMode::System,
+        }
+    }
+
+    pub fn set_theme(&self, theme: ThemeMode) {
+        if self.theme() != theme {
+            self.theme.store(theme as u8, Ordering::Relaxed);
+            self.save();
+        }
+    }
+
     pub fn attribution_enabled(&self) -> bool {
         self.attribution_enabled.load(Ordering::Relaxed)
     }
@@ -171,9 +192,10 @@ impl Settings {
             return;
         };
         let lang_str = self.lang().as_str();
+        let theme = self.theme().as_str();
 
         let body = format!(
-            "daemon_enabled={}\nattribution_enabled={}\ngpu_enabled={}\nlang={lang_str}\n",
+            "daemon_enabled={}\nattribution_enabled={}\ngpu_enabled={}\nlang={lang_str}\ntheme={theme}\n",
             self.daemon_enabled.load(Ordering::Relaxed),
             self.attribution_enabled.load(Ordering::Relaxed),
             self.gpu_enabled.load(Ordering::Relaxed)

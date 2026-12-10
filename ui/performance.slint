@@ -69,7 +69,8 @@ export component Performance inherits Rectangle {
                     alignment: end;
                     Rectangle {
                         width: 26px; height: 26px; border-radius: 6px;
-                        background: expand-ta.has-hover ? #ffffff18 : #ffffff10;
+                        background: Theme.dark ? (expand-ta.has-hover ? #ffffff18 : #ffffff10)
+                            : (expand-ta.has-hover ? Theme.hover-bg : Theme.panel-bg);
                         Text { text: "‹"; color: Theme.text; horizontal-alignment: center; vertical-alignment: center; font-size: 16px; }
                         expand-ta := TouchArea { mouse-cursor: pointer; clicked => { root.detail-collapsed = false; root.toggle-detail(); } }
                     }
@@ -97,7 +98,8 @@ export component Performance inherits Rectangle {
                 }
                 Rectangle {
                     width: 26px; height: 26px; border-radius: 6px;
-                    background: collapse-ta.has-hover ? #ffffff18 : #ffffff10;
+                    background: Theme.dark ? (collapse-ta.has-hover ? #ffffff18 : #ffffff10)
+                        : (collapse-ta.has-hover ? Theme.hover-bg : Theme.panel-bg);
                     Text { text: "›"; color: Theme.text; horizontal-alignment: center; vertical-alignment: center; font-size: 16px; }
                     collapse-ta := TouchArea { mouse-cursor: pointer; clicked => { root.detail-collapsed = true; root.toggle-detail(); } }
                 }
@@ -109,7 +111,7 @@ export component Performance inherits Rectangle {
                     Text { text: root.detail-subtitle; color: Theme.text-dim; }
 
                     if root.gpu-warning != "": Rectangle {
-                        background: #FFC44D1C; border-radius: 8px;
+                        background: Theme.warn.with-alpha(28 / 255); border-radius: 8px;
                         VerticalLayout {
                             padding: 12px; spacing: 4px;
                             Text { text: @tr("GPU utilization unavailable"); color: Theme.warn; font-weight: 700; }

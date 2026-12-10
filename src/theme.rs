@@ -2,39 +2,79 @@
 //! Slint. The full palette also lives in `ui/theme.slint` (the `Theme` global);
 //! these mirror the handful the glue needs to set programmatically.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use slint::Color;
 
+use crate::ThemeMode;
+
+#[cfg(test)]
+mod tests;
+
+impl ThemeMode {
+    pub fn from_config(value: &str) -> Self {
+        match value.trim() {
+            "light" => Self::Light,
+            "dark" => Self::Dark,
+            _ => Self::System,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::System => "system",
+            Self::Light => "light",
+            Self::Dark => "dark",
+        }
+    }
+}
+
+static DARK: AtomicBool = AtomicBool::new(true);
+
+pub fn set_dark(dark: bool) {
+    DARK.store(dark, Ordering::Relaxed);
+}
+
+fn pick(dark: u32, light: u32) -> Color {
+    let rgb = if DARK.load(Ordering::Relaxed) {
+        dark
+    } else {
+        light
+    };
+    Color::from_rgb_u8((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8)
+}
+
 pub fn accent() -> Color {
-    Color::from_rgb_u8(0x60, 0xCD, 0xFF)
+    pick(0x60CDFF, 0x0067C0)
 }
 pub fn text() -> Color {
-    Color::from_rgb_u8(0xE6, 0xE6, 0xE6)
+    pick(0xE6E6E6, 0x1A1A1A)
 }
 pub fn text_dim() -> Color {
-    Color::from_rgb_u8(0x9A, 0x9A, 0x9A)
+    pick(0x9A9A9A, 0x5C5C5C)
 }
 pub fn ok() -> Color {
-    Color::from_rgb_u8(0x55, 0xD1, 0x7C)
+    pick(0x55D17C, 0x16723A)
 }
 pub fn warn() -> Color {
-    Color::from_rgb_u8(0xFF, 0xC4, 0x4D)
+    pick(0xFFC44D, 0x805500)
 }
 pub fn err() -> Color {
-    Color::from_rgb_u8(0xFF, 0x6B, 0x6B)
+    pick(0xFF6B6B, 0xB4232B)
 }
 
 pub fn graph_cpu() -> Color {
-    Color::from_rgb_u8(0x39, 0xA7, 0xFF)
+    pick(0x39A7FF, 0x0067B8)
 }
 pub fn graph_ram() -> Color {
-    Color::from_rgb_u8(0xB4, 0x6A, 0xFF)
+    pick(0xB46AFF, 0x783BC4)
 }
 pub fn graph_disk() -> Color {
-    Color::from_rgb_u8(0x4E, 0xE0, 0xB3)
+    pick(0x4EE0B3, 0x087858)
 }
 pub fn graph_net() -> Color {
-    Color::from_rgb_u8(0xFF, 0xB0, 0x4E)
+    pick(0xFFB04E, 0x995000)
 }
 pub fn graph_gpu() -> Color {
-    Color::from_rgb_u8(0xFF, 0x5C, 0x8A)
+    pick(0xFF5C8A, 0xB72256)
 }

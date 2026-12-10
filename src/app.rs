@@ -22,7 +22,7 @@ use crate::ui::startup::properties::{
 };
 use crate::ui::widgets::{self, OpenTarget, format_bytes, format_duration};
 use crate::ui::{performance, processes, services, settings as settings_ui, startup};
-use crate::{MainWindow, MenuEntry, PathField, StatLine};
+use crate::{MainWindow, MenuEntry, PathField, StatLine, Theme, ThemeMode};
 
 /// Which entity the Properties modal is showing. Each holds the cached heavy
 /// lookup so the modal doesn't re-walk `/proc` or re-spawn `systemctl` per tick.
@@ -46,6 +46,7 @@ struct UiState {
 
 pub fn run(settings: Settings) -> anyhow::Result<()> {
     let window = MainWindow::new()?;
+    window.set_theme_mode(settings.theme());
     slint::select_bundled_translation(settings.lang().as_str())?;
     i18n::init(settings.lang());
     let sampler = Sampler::start(
@@ -120,6 +121,7 @@ fn tick(window: &MainWindow, st: &mut UiState) {
 }
 
 fn render(window: &MainWindow, st: &mut UiState) {
+    crate::theme::set_dark(window.global::<Theme>().get_dark());
     match window.get_tab() {
         0 => processes::apply(window, &mut st.proc, &st.snapshot),
         1 => performance::apply(
@@ -351,6 +353,10 @@ fn install_callbacks(window: &MainWindow, state: &Rc<RefCell<UiState>>) {
     }));
 
     // --- Settings ---
+    window.on_theme_changed(handler!(|w, s, mode: ThemeMode| {
+        s.settings.set_theme(mode);
+        w.set_theme_mode(mode);
+    }));
     window.on_set_language(handler!(|w, s, french: bool| {
         let lang = if french { Lang::Fr } else { Lang::En };
         match slint::select_bundled_translation(lang.as_str()) {

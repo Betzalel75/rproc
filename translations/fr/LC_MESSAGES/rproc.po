@@ -19,6 +19,9 @@ msgstr "Actions"
 msgid "Active"
 msgstr "État"
 
+msgid "Appearance"
+msgstr "Apparence"
+
 msgid "Background history"
 msgstr "Historique en arrière-plan"
 
@@ -30,6 +33,9 @@ msgstr "Copier le PID"
 
 msgid "Custom"
 msgstr "Personnalisé"
+
+msgid "Dark"
+msgstr "Sombre"
 
 msgid "Description"
 msgstr "Description"
@@ -81,6 +87,9 @@ msgstr "Conserver les 60 dernières secondes en arrière-plan"
 
 msgid "Language"
 msgstr "Langue"
+
+msgid "Light"
+msgstr "Clair"
 
 msgid "Monitor the GPU"
 msgstr "Surveiller le GPU"
@@ -174,6 +183,9 @@ msgstr "Arrêter"
 
 msgid "Sub"
 msgstr "Sous-état"
+
+msgid "System default"
+msgstr "Par défaut du système"
 
 msgid "These services are pulled in by dependency (state: static/generated/alias). `systemctl disable` has no effect on them."
 msgstr "Ces services sont chargés par dépendance (état : static/generated/alias). La commande `systemctl disable` n’a aucun effet sur eux."

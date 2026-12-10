@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { Theme, ThemeMode } from "theme.slint";
 import { Card, Panel, StatRow, SmallButton } from "widgets.slint";
 import { CardData, GraphSeries, CoreCell, StatLine, PathField, ProcRow, ServiceRow, StartupRow, RefreshPreset, AttribRow, MenuEntry } from "structs.slint";
 import { Sidebar } from "sidebar.slint";
@@ -9,7 +9,7 @@ import { Startup } from "startup.slint";
 import { Settings } from "settings.slint";
 import { ScrollView, Palette } from "std-widgets.slint";
 
-export { Theme }
+export { Theme, ThemeMode }
 
 export component MainWindow inherits Window {
     title: "rproc";
@@ -18,9 +18,17 @@ export component MainWindow inherits Window {
     min-width: 480px;
     min-height: 400px;
     background: Theme.bg;
-    // Force std-widgets (ScrollView/Slider scrollbars) to their dark styling
-    // instead of following the system light scheme.
-    init => { Palette.color-scheme = ColorScheme.dark; }
+
+    in property <ThemeMode> theme-mode: ThemeMode.system;
+    callback theme-changed(ThemeMode);
+
+    function apply-theme() {
+        Palette.color-scheme = root.theme-mode == ThemeMode.dark ? ColorScheme.dark :
+            root.theme-mode == ThemeMode.light ? ColorScheme.light : ColorScheme.unknown;
+    }
+
+    init => { root.apply-theme(); }
+    changed theme-mode => { root.apply-theme(); }
 
     property <bool> compact: root.width < 900px;
 
@@ -259,7 +267,9 @@ export component MainWindow inherits Window {
                     version: root.set-version;
                     build: root.set-build;
                     french: root.set-french;
+                    theme-mode: root.theme-mode;
                     language-changed(french) => { root.set-language(french); }
+                    theme-changed(mode) => { root.theme-changed(mode); }
                     set-refresh(ms) => { root.cfg-set-refresh(ms); }
                     daemon-toggled(e) => { root.cfg-daemon-toggled(e); }
                     attribution-toggled(e) => { root.cfg-attribution-toggled(e); }

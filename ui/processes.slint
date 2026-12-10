@@ -136,7 +136,7 @@ export component Processes inherits VerticalLayout {
                 vertical-stretch: 1;
                 for row[i] in root.rows: Rectangle {
                     height: row.kind == 0 ? 30px : 22px;
-                    background: row.selected ? Theme.selection-bg : (ta.has-hover && row.kind != 0 ? #ffffff0A : transparent);
+                    background: row.selected ? Theme.selection-bg : (ta.has-hover && row.kind != 0 ? (Theme.dark ? #ffffff0A : Theme.hover-bg) : transparent);
 
                     // Declared first so it sits *below* the caret's TouchArea —
                     // clicks on the caret toggle the group, the rest select.
