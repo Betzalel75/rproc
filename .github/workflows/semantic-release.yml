@@ -1,0 +1,43 @@
+name: Semantic release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency: semantic-release
+
+jobs:
+  tag:
+    if: github.repository == 'Betzalel75/rproc' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Check for a baseline release tag
+        run: |
+          if ! git describe --tags --match 'v[0-9]*' --abbrev=0 HEAD; then
+            echo '::error::Push the previous version tag to this fork before running semantic-release.'
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install release tools
+        run: |
+          cargo install cargo-edit --locked
+          npm install --no-save --no-package-lock semantic-release@25 @semantic-release/exec@7 @semantic-release/git@10
+
+      - name: Version and queue packaging
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: npx --no-install semantic-release

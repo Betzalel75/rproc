@@ -38,6 +38,8 @@ panic = "abort"
 
 [package.metadata.deb]
 maintainer = "Trystan Sarrade <trystan.sarrade@somanyways.co>"
+copyright = "2026 Trystan Sarrade"
+license-file = ["LICENSE", "4"]
 section = "utils"
 priority = "optional"
 depends = "$auto"
