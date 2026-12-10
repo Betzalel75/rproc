@@ -21,3 +21,7 @@ Thumbs.db
 # shared skills committed.
 /.claude/*
 !/.claude/skills/
+graphify-out/
+build/
+*.AppImage
+.claude/
