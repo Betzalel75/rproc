@@ -4,9 +4,12 @@ export enum ThemeMode { system, light, dark }
 
 // Keep shared colors in sync with src/theme.rs.
 export global Theme {
-    // In System mode the public scheme can be unknown even when the effective palette is dark.
+    in property <bool> cached-system-dark;
+
+    // The native scheme is initially unknown while the desktop portal replies.
     private property <color> palette-bg: Palette.background;
-    out property <bool> dark: palette-bg.to-hsv().value < 0.5;
+    out property <bool> dark: palette-bg.to-hsv().value < 0.5
+        || (cached-system-dark && Palette.color-scheme == ColorScheme.unknown);
 
     out property <color> accent: dark ? #60CDFF : #0067C0;
     out property <color> bg: dark ? #1F1F1F : #F3F3F3;

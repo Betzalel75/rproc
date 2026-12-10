@@ -19,16 +19,25 @@ export component MainWindow inherits Window {
     min-height: 400px;
     background: Theme.bg;
 
-    in property <ThemeMode> theme-mode: ThemeMode.system;
+    in-out property <ThemeMode> theme-mode: ThemeMode.system;
     callback theme-changed(ThemeMode);
+    callback system-theme-detected(ThemeMode);
 
-    function apply-theme() {
-        Palette.color-scheme = root.theme-mode == ThemeMode.dark ? ColorScheme.dark :
-            root.theme-mode == ThemeMode.light ? ColorScheme.light : ColorScheme.unknown;
+    private property <bool> palette-overridden;
+    out property <ThemeMode> detected-system-theme: root.theme-mode != ThemeMode.system ? ThemeMode.system :
+        Palette.color-scheme == ColorScheme.dark ? ThemeMode.dark :
+        Palette.color-scheme == ColorScheme.light ? ThemeMode.light :
+        !root.palette-overridden ? ThemeMode.system :
+        Theme.dark ? ThemeMode.dark : ThemeMode.light;
+
+    changed detected-system-theme => { root.system-theme-detected(self.detected-system-theme); }
+
+    public function apply-theme(mode: ThemeMode) {
+        root.theme-mode = mode;
+        root.palette-overridden = true;
+        Palette.color-scheme = mode == ThemeMode.dark ? ColorScheme.dark :
+            mode == ThemeMode.light ? ColorScheme.light : ColorScheme.unknown;
     }
-
-    init => { root.apply-theme(); }
-    changed theme-mode => { root.apply-theme(); }
 
     property <bool> compact: root.width < 900px;
 

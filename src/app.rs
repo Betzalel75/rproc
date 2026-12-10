@@ -46,7 +46,13 @@ struct UiState {
 
 pub fn run(settings: Settings) -> anyhow::Result<()> {
     let window = MainWindow::new()?;
-    window.set_theme_mode(settings.theme());
+    if settings.theme() == ThemeMode::System {
+        window
+            .global::<Theme>()
+            .set_cached_system_dark(settings.last_system_theme() == ThemeMode::Dark);
+    } else {
+        window.invoke_apply_theme(settings.theme());
+    }
     slint::select_bundled_translation(settings.lang().as_str())?;
     i18n::init(settings.lang());
     let sampler = Sampler::start(
@@ -354,8 +360,17 @@ fn install_callbacks(window: &MainWindow, state: &Rc<RefCell<UiState>>) {
 
     // --- Settings ---
     window.on_theme_changed(handler!(|w, s, mode: ThemeMode| {
-        s.settings.set_theme(mode);
-        w.set_theme_mode(mode);
+        if mode != s.settings.theme() {
+            w.global::<Theme>().set_cached_system_dark(false);
+            s.settings.set_theme(mode);
+            w.invoke_apply_theme(mode);
+        }
+    }));
+    window.on_system_theme_detected(handler!(|w, s, mode: ThemeMode| {
+        if mode != ThemeMode::System {
+            w.global::<Theme>().set_cached_system_dark(false);
+            s.settings.remember_system_theme(mode);
+        }
     }));
     window.on_set_language(handler!(|w, s, french: bool| {
         let lang = if french { Lang::Fr } else { Lang::En };

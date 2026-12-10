@@ -12,6 +12,14 @@ use crate::ThemeMode;
 mod tests;
 
 impl ThemeMode {
+    pub fn from_stored(value: u8) -> Self {
+        match value {
+            n if n == Self::Light as u8 => Self::Light,
+            n if n == Self::Dark as u8 => Self::Dark,
+            _ => Self::System,
+        }
+    }
+
     pub fn from_config(value: &str) -> Self {
         match value.trim() {
             "light" => Self::Light,

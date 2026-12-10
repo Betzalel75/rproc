@@ -3,6 +3,63 @@ import { Panel, SmallButton, SearchBox, Toggle } from "widgets.slint";
 import { ServiceRow } from "structs.slint";
 import { ListView } from "std-widgets.slint";
 
+component ServiceActionButton inherits Rectangle {
+    in property <string> text;
+    in property <color> tone;
+    callback clicked();
+
+    height: 26px;
+    horizontal-stretch: 1;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: root.tone;
+    background: touch.pressed ? Theme.active-bg : touch.has-hover ? Theme.hover-bg : Theme.card-bg;
+    forward-focus: focus-scope;
+
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        Text {
+            text: root.text;
+            color: Theme.text;
+            font-size: 12px;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+    if focus-scope.has-focus: Rectangle {
+        x: 3px;
+        y: 3px;
+        width: root.width - 6px;
+        height: root.height - 6px;
+        border-radius: 3px;
+        border-width: 1px;
+        border-color: Theme.text;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            focus-scope.focus();
+            root.clicked();
+        }
+    }
+    focus-scope := FocusScope {
+        width: 0; // Let the TouchArea handle pointer input.
+        key-released(event) => {
+            if event.text == Key.Space || event.text == Key.Return {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+}
+
 export component Services inherits VerticalLayout {
     in property <[ServiceRow]> rows;
     in property <string> count-label;
@@ -10,6 +67,7 @@ export component Services inherits VerticalLayout {
     in property <bool> message-ok;
     in property <bool> running-only;
     in-out property <string> filter;
+    private property <length> actions-width: 210px;
 
     callback reload();
     callback running-only-toggled();
@@ -39,12 +97,13 @@ export component Services inherits VerticalLayout {
             HorizontalLayout {
                 height: 26px;
                 spacing: 4px;
+                padding-right: 12px;
                 Text { width: 280px; text: @tr("Unit"); font-weight: 700; color: Theme.text; vertical-alignment: center; }
                 Text { width: 70px; text: @tr("Scope"); font-weight: 700; color: Theme.text; vertical-alignment: center; }
                 Text { width: 80px; text: @tr("Active"); font-weight: 700; color: Theme.text; vertical-alignment: center; }
                 Text { width: 80px; text: @tr("Sub"); font-weight: 700; color: Theme.text; vertical-alignment: center; }
                 Text { horizontal-stretch: 1; text: @tr("Description"); font-weight: 700; color: Theme.text; vertical-alignment: center; }
-                Text { width: 210px; text: @tr("Actions"); font-weight: 700; color: Theme.text; vertical-alignment: center; }
+                Text { width: root.actions-width; text: @tr("Actions"); font-weight: 700; color: Theme.text; vertical-alignment: center; }
             }
             ListView {
                 vertical-stretch: 1;
@@ -64,17 +123,18 @@ export component Services inherits VerticalLayout {
                     }
                     HorizontalLayout {
                         spacing: 4px;
+                        padding-right: 12px;
                         Text { width: 280px; text: row.name; color: Theme.text; vertical-alignment: center; overflow: elide; }
                         Text { width: 70px; text: row.scope; color: Theme.text-dim; vertical-alignment: center; }
                         Text { width: 80px; text: row.active; color: row.active-color; vertical-alignment: center; }
                         Text { width: 80px; text: row.sub; color: Theme.text-dim; vertical-alignment: center; }
                         Text { horizontal-stretch: 1; text: row.description; color: Theme.text; vertical-alignment: center; overflow: elide; }
                         HorizontalLayout {
-                            width: 210px;
+                            width: root.actions-width;
                             spacing: 4px;
-                            SmallButton { text: @tr("Start"); clicked => { root.action(row.index, "start"); } }
-                            SmallButton { text: @tr("Stop"); clicked => { root.action(row.index, "stop"); } }
-                            SmallButton { text: @tr("Restart"); clicked => { root.action(row.index, "restart"); } }
+                            ServiceActionButton { text: @tr("Start"); tone: Theme.ok; clicked => { root.action(row.index, "start"); } }
+                            ServiceActionButton { text: @tr("Stop"); tone: Theme.err; clicked => { root.action(row.index, "stop"); } }
+                            ServiceActionButton { text: @tr("Restart"); tone: Theme.accent; clicked => { root.action(row.index, "restart"); } }
                         }
                     }
                 }

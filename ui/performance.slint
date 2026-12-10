@@ -7,14 +7,12 @@ component PerfCard inherits Card {
     in property <CardData> data;
     callback clicked();
     background: data.selected ? Theme.selection-bg : Theme.card-bg;
-    height: 92px;
     VerticalLayout {
         padding: 10px;
         spacing: 2px;
         HorizontalLayout {
             spacing: 6px;
-            Text { text: data.title; color: Theme.text; font-weight: 700; }
-            Rectangle { horizontal-stretch: 1; }
+            Text { text: data.title; color: Theme.text; font-weight: 700; horizontal-stretch: 1; overflow: elide; }
             if data.temp != "": Text { text: data.temp; color: Theme.text-dim; font-size: 11px; vertical-alignment: center; }
             Text { text: data.value; color: data.color; font-weight: 700; font-size: 15px; }
         }
@@ -50,41 +48,51 @@ export component Performance inherits Rectangle {
     callback hovered(float);
     callback hover-cleared();
 
-    property <bool> auto-hide: root.width < 600px;
-    property <bool> hide-detail: root.auto-hide || root.detail-collapsed;
+    property <bool> compact: root.width < 600px;
 
-    HorizontalLayout {
-        spacing: 8px;
+    body := Rectangle {
+        property <bool> device-strip: root.compact && !root.detail-collapsed;
+        property <length> gap: 8px;
+        property <length> card-gap: 6px;
+        property <length> card-height: 92px;
+        property <length> strip-card-width: 180px;
+        property <length> scrollbar-gutter: 14px;
 
-        // Cards column.
-        cards-col := ScrollView {
-            width: root.hide-detail ? root.width : 250px;
-            VerticalLayout {
-                spacing: 6px;
-                // Leave room on the right so the scrollbar doesn't overlap cards.
-                padding-right: 12px;
-                // Expand button — only when the user collapsed it (not the
-                // narrow-width auto-hide, which has nowhere to expand to).
-                if root.detail-collapsed && !root.auto-hide: HorizontalLayout {
-                    alignment: end;
-                    Rectangle {
-                        width: 26px; height: 26px; border-radius: 6px;
-                        background: Theme.dark ? (expand-ta.has-hover ? #ffffff18 : #ffffff10)
-                            : (expand-ta.has-hover ? Theme.hover-bg : Theme.panel-bg);
-                        Text { text: "‹"; color: Theme.text; horizontal-alignment: center; vertical-alignment: center; font-size: 16px; }
-                        expand-ta := TouchArea { mouse-cursor: pointer; clicked => { root.detail-collapsed = false; root.toggle-detail(); } }
-                    }
-                }
-                for c in root.cards: PerfCard { data: c; clicked => { root.select(c.id); } }
-                Rectangle { height: 4px; }
+        if root.detail-collapsed: Rectangle {
+            x: parent.width - self.width;
+            y: 0;
+            width: 26px; height: 26px; border-radius: 6px;
+            background: Theme.dark ? (expand-ta.has-hover ? #ffffff18 : #ffffff10)
+                : (expand-ta.has-hover ? Theme.hover-bg : Theme.panel-bg);
+            Text { text: root.compact ? "⌄" : "‹"; color: Theme.text; horizontal-alignment: center; vertical-alignment: center; font-size: 16px; }
+            expand-ta := TouchArea { mouse-cursor: pointer; clicked => { root.detail-collapsed = false; root.toggle-detail(); } }
+        }
+
+        devices := ScrollView {
+            x: 0;
+            y: root.detail-collapsed ? 26px + body.card-gap : 0px;
+            width: body.device-strip || root.detail-collapsed ? parent.width : clamp(parent.width * 0.20, 164px, 224px);
+            height: body.device-strip ? body.card-height + body.scrollbar-gutter : parent.height - self.y;
+            viewport-width: max(self.visible-width, body.device-strip ? root.cards.length * (body.strip-card-width + body.card-gap) - body.card-gap : 0px);
+            viewport-height: max(self.visible-height, body.device-strip ? 0px : root.cards.length * (body.card-height + body.card-gap));
+            mouse-drag-pan-enabled: body.device-strip;
+
+            for c[i] in root.cards: PerfCard {
+                x: body.device-strip ? i * (body.strip-card-width + body.card-gap) : 0px;
+                y: body.device-strip ? 0px : i * (body.card-height + body.card-gap);
+                width: body.device-strip ? body.strip-card-width : devices.visible-width - body.scrollbar-gutter;
+                height: body.card-height;
+                data: c;
+                clicked => { root.select(c.id); }
             }
         }
 
-        // Detail pane.
-        if !root.hide-detail: VerticalLayout {
+        if !root.detail-collapsed: VerticalLayout {
+            x: body.device-strip ? 0px : devices.width + body.gap;
+            y: body.device-strip ? devices.height + body.gap : 0px;
+            width: parent.width - self.x;
+            height: parent.height - self.y;
             spacing: 8px;
-            // Title shares the top row with the collapse button so there's no
-            // empty band above it; it lines up with the top of the cards column.
             HorizontalLayout {
                 spacing: 8px;
                 Text {
@@ -94,21 +102,21 @@ export component Performance inherits Rectangle {
                     font-weight: 700;
                     horizontal-stretch: 1;
                     vertical-alignment: center;
-                    overflow: elide;
+                    wrap: word-wrap;
                 }
                 Rectangle {
                     width: 26px; height: 26px; border-radius: 6px;
                     background: Theme.dark ? (collapse-ta.has-hover ? #ffffff18 : #ffffff10)
                         : (collapse-ta.has-hover ? Theme.hover-bg : Theme.panel-bg);
-                    Text { text: "›"; color: Theme.text; horizontal-alignment: center; vertical-alignment: center; font-size: 16px; }
+                    Text { text: root.compact ? "⌃" : "›"; color: Theme.text; horizontal-alignment: center; vertical-alignment: center; font-size: 16px; }
                     collapse-ta := TouchArea { mouse-cursor: pointer; clicked => { root.detail-collapsed = true; root.toggle-detail(); } }
                 }
             }
-            ScrollView {
+            details := ScrollView {
                 VerticalLayout {
                     spacing: 8px;
-                    padding-right: 12px;
-                    Text { text: root.detail-subtitle; color: Theme.text-dim; }
+                    padding-right: body.scrollbar-gutter;
+                    Text { text: root.detail-subtitle; color: Theme.text-dim; wrap: word-wrap; }
 
                     if root.gpu-warning != "": Rectangle {
                         background: Theme.warn.with-alpha(28 / 255); border-radius: 8px;
@@ -124,7 +132,7 @@ export component Performance inherits Rectangle {
                             padding: 12px; spacing: 6px;
                             Text { text: @tr("Usage (last 60s)"); color: Theme.text; }
                             graph-box := Rectangle {
-                                height: 180px;
+                                height: max(140px, details.visible-height * 0.58);
                                 Graph { series: root.detail-series; width: 100%; height: 100%; }
                                 // Hover crosshair + readout.
                                 if root.hover-active: Rectangle {
@@ -133,8 +141,10 @@ export component Performance inherits Rectangle {
                                     background: Theme.text-dim;
                                 }
                                 if root.hover-active: Text {
-                                    x: root.hover-x > 0.5 ? 4px : parent.width - self.width - 4px;
+                                    x: 4px;
                                     y: 4px;
+                                    width: parent.width - 8px;
+                                    wrap: word-wrap;
                                     text: root.hover-label;
                                     color: Theme.text;
                                     font-weight: 700;
@@ -162,7 +172,7 @@ export component Performance inherits Rectangle {
                                     }
                                     if root.hover-active && root.attrib-empty: Text {
                                         text: @tr("No measurable process activity at this point.");
-                                        color: Theme.text-dim; font-size: 11px;
+                                        color: Theme.text-dim; font-size: 11px; wrap: word-wrap;
                                     }
                                     if root.hover-active && !root.attrib-empty: Text {
                                         text: @tr("Top processes at cursor"); font-weight: 700; font-size: 11px; color: Theme.text;
@@ -170,7 +180,7 @@ export component Performance inherits Rectangle {
                                     if root.hover-active && !root.attrib-empty: VerticalLayout {
                                         spacing: 2px;
                                         for a in root.attrib-rows: HorizontalLayout {
-                                            Text { text: a.name; color: Theme.text; }
+                                            Text { text: a.name; color: Theme.text; overflow: elide; }
                                             Text { text: " (" + a.pid + ")"; color: Theme.text-dim; font-size: 11px; }
                                             Rectangle { horizontal-stretch: 1; }
                                             Text { text: a.value; color: Theme.accent; font-weight: 700; }

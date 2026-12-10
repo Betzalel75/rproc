@@ -28,6 +28,7 @@ pub struct Settings {
     /// UI language (0 = en, 1 = fr).
     lang: Arc<AtomicU8>,
     theme: Arc<AtomicU8>,
+    last_system_theme: Arc<AtomicU8>,
 }
 
 impl Default for Settings {
@@ -41,6 +42,7 @@ impl Default for Settings {
             gpu_enabled: Arc::new(AtomicBool::new(true)),
             lang: Arc::new(AtomicU8::new(i18n::detect_system_lang() as u8)),
             theme: Arc::new(AtomicU8::new(ThemeMode::System as u8)),
+            last_system_theme: Arc::new(AtomicU8::new(ThemeMode::System as u8)),
         }
     }
 }
@@ -86,6 +88,9 @@ impl Settings {
                 }
                 "theme" => settings
                     .theme
+                    .store(ThemeMode::from_config(value) as u8, Ordering::Relaxed),
+                "last_system_theme" => settings
+                    .last_system_theme
                     .store(ThemeMode::from_config(value) as u8, Ordering::Relaxed),
                 "attribution_enabled" => settings
                     .attribution_enabled
@@ -139,16 +144,23 @@ impl Settings {
     }
 
     pub fn theme(&self) -> ThemeMode {
-        match self.theme.load(Ordering::Relaxed) {
-            n if n == ThemeMode::Light as u8 => ThemeMode::Light,
-            n if n == ThemeMode::Dark as u8 => ThemeMode::Dark,
-            _ => ThemeMode::System,
-        }
+        ThemeMode::from_stored(self.theme.load(Ordering::Relaxed))
     }
 
     pub fn set_theme(&self, theme: ThemeMode) {
         if self.theme() != theme {
             self.theme.store(theme as u8, Ordering::Relaxed);
+            self.save();
+        }
+    }
+
+    pub fn last_system_theme(&self) -> ThemeMode {
+        ThemeMode::from_stored(self.last_system_theme.load(Ordering::Relaxed))
+    }
+
+    pub fn remember_system_theme(&self, theme: ThemeMode) {
+        if theme != ThemeMode::System && self.last_system_theme() != theme {
+            self.last_system_theme.store(theme as u8, Ordering::Relaxed);
             self.save();
         }
     }
@@ -193,9 +205,10 @@ impl Settings {
         };
         let lang_str = self.lang().as_str();
         let theme = self.theme().as_str();
+        let last_system_theme = self.last_system_theme().as_str();
 
         let body = format!(
-            "daemon_enabled={}\nattribution_enabled={}\ngpu_enabled={}\nlang={lang_str}\ntheme={theme}\n",
+            "daemon_enabled={}\nattribution_enabled={}\ngpu_enabled={}\nlang={lang_str}\ntheme={theme}\nlast_system_theme={last_system_theme}\n",
             self.daemon_enabled.load(Ordering::Relaxed),
             self.attribution_enabled.load(Ordering::Relaxed),
             self.gpu_enabled.load(Ordering::Relaxed)
