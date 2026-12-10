@@ -6,9 +6,9 @@
 
 Built in Rust with [`Slint`](https://slint.dev), rendered by its software backend (no GPU context) for a small memory footprint.
 
-[![CI](https://github.com/Trystan-SA/rproc/actions/workflows/ci.yml/badge.svg)](https://github.com/Trystan-SA/rproc/actions/workflows/ci.yml)
-[![Release](https://github.com/Trystan-SA/rproc/actions/workflows/release.yml/badge.svg)](https://github.com/Trystan-SA/rproc/actions/workflows/release.yml)
-[![Latest release](https://img.shields.io/github/v/release/Trystan-SA/rproc?sort=semver)](https://github.com/Trystan-SA/rproc/releases/latest)
+[![CI](https://github.com/Betzalel75/rproc/actions/workflows/ci.yml/badge.svg)](https://github.com/Betzalel75/rproc/actions/workflows/ci.yml)
+[![Release](https://github.com/Betzalel75/rproc/actions/workflows/release.yml/badge.svg)](https://github.com/Betzalel75/rproc/actions/workflows/release.yml)
+[![Latest release](https://img.shields.io/github/v/release/Betzalel75/rproc?sort=semver)](https://github.com/Betzalel75/rproc/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](#license)
 ![Platform: Linux](https://img.shields.io/badge/platform-Linux-informational)
 
@@ -50,7 +50,7 @@ The optional background daemon adds ~28 MB while enabled.
 ## Install
 
 Prebuilt packages for every release are on the
-[**Releases page**](https://github.com/Trystan-SA/rproc/releases/latest).
+[**Releases page**](https://github.com/Betzalel75/rproc/releases/latest).
 Download the file for your distribution, then:
 
 ### Debian / Ubuntu (`.deb`)
@@ -94,6 +94,17 @@ inputs = {
   ];
 }
 ```
+
+### AppImage (Linux x86-64)
+
+```bash
+chmod +x rproc-v<version>-x86_64.AppImage
+./rproc-v<version>-x86_64.AppImage
+```
+
+If FUSE is unavailable, run it with `--appimage-extract-and-run`.
+From a source checkout, `make appimage-install` builds and installs it under
+`~/.local/` for the current user, including a desktop launcher.
 
 ### From source
 
@@ -151,6 +162,8 @@ make deb               # build a .deb  -> target/debian/
 make rpm               # build an .rpm -> target/generate-rpm/
 make flatpak           # build a local .flatpak bundle
 make flatpak-install   # build + install the Flatpak for the current user
+make appimage          # build a portable .AppImage -> rproc-<version>-x86_64.AppImage
+make appimage-install  # build + install the AppImage for the current user (~/.local/)
 ```
 
 ## License
