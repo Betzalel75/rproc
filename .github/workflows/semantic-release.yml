@@ -30,14 +30,10 @@ jobs:
         with:
           node-version: 24
 
-      - uses: dtolnay/rust-toolchain@stable
-
       - name: Install release tools
-        run: |
-          cargo install cargo-edit --locked
-          npm install --no-save --no-package-lock semantic-release@25 @semantic-release/exec@7 @semantic-release/git@10
+        run: npm install --no-save --no-package-lock semantic-release@25 @semantic-release/exec@7
 
-      - name: Version and queue packaging
+      - name: Tag and queue packaging
         env:
           GH_TOKEN: ${{ github.token }}
         run: npx --no-install semantic-release

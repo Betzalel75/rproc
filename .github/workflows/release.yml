@@ -10,8 +10,32 @@ permissions:
   contents: write
 
 jobs:
-  build-binary:
+  prepare-version:
     if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      # Version only the build inputs, not the branch that was tagged.
+      - name: Apply the tag version to Cargo metadata
+        run: |
+          cargo install cargo-edit --locked --version 0.13.13 --bin cargo-set-version
+          cargo set-version -- "${GITHUB_REF_NAME#v}"
+          cargo update --workspace
+
+      - name: Upload versioned Cargo files
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-cargo-metadata
+          path: |
+            Cargo.toml
+            Cargo.lock
+          if-no-files-found: error
+          retention-days: 1
+
+  build-binary:
+    needs: prepare-version
     runs-on: ubuntu-latest
     container: ubuntu:20.04
     env:
@@ -33,7 +57,12 @@ jobs:
       - name: Install Rust
         run: |
           curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profile minimal
-          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Download versioned Cargo files
+        uses: actions/download-artifact@v4
+        with:
+          name: release-cargo-metadata
 
       - name: Build
         run: cargo build --release --locked
@@ -43,8 +72,9 @@ jobs:
           mkdir -p dist
           cp target/release/rproc dist/
           cd dist
-          tar czf rproc-${GITHUB_REF_NAME}-linux-x86_64.tar.gz rproc
-          sha256sum rproc-${GITHUB_REF_NAME}-linux-x86_64.tar.gz > rproc-${GITHUB_REF_NAME}-linux-x86_64.tar.gz.sha256
+          archive="rproc-${GITHUB_REF_NAME}-linux-x86_64.tar.gz"
+          tar czf "$archive" rproc
+          sha256sum "$archive" > "$archive.sha256"
 
       - name: Upload binary artifact
         uses: actions/upload-artifact@v4
@@ -71,6 +101,11 @@ jobs:
 
       - name: Install cargo-deb
         run: cargo install cargo-deb --locked
+
+      - name: Download versioned Cargo files
+        uses: actions/download-artifact@v4
+        with:
+          name: release-cargo-metadata
 
       - name: Download prebuilt binary
         uses: actions/download-artifact@v4
@@ -103,6 +138,11 @@ jobs:
       - name: Install cargo-generate-rpm
         run: cargo install cargo-generate-rpm --locked
 
+      - name: Download versioned Cargo files
+        uses: actions/download-artifact@v4
+        with:
+          name: release-cargo-metadata
+
       - name: Download prebuilt binary
         uses: actions/download-artifact@v4
         with:
@@ -124,7 +164,7 @@ jobs:
           path: target/generate-rpm/*.rpm
 
   build-flatpak:
-    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    needs: prepare-version
     runs-on: ubuntu-latest
     container:
       image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-24.08
@@ -132,6 +172,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Download versioned Cargo files
+        uses: actions/download-artifact@v4
+        with:
+          name: release-cargo-metadata
 
       - name: Generate cargo-sources.json
         run: |
