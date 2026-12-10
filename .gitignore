@@ -24,3 +24,5 @@ Thumbs.db
 /build/
 /rproc-*.AppImage
 /rproc-*.flatpak
+graphify-out/
+.claude/
