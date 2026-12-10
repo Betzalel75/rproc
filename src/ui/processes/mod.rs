@@ -3,6 +3,7 @@ use std::rc::Rc;
 
 use slint::{Image, ModelRc, SharedString, VecModel};
 
+use crate::i18n::{m, text};
 use crate::monitor::{self, Snapshot};
 use crate::theme;
 use crate::ui::icons;
@@ -136,6 +137,7 @@ fn ss(s: &str) -> SharedString {
 
 pub fn apply(window: &MainWindow, state: &mut State, snap: &Snapshot) {
     state.icons.pump();
+    let msg = m();
 
     let filter = state.filter.trim().to_lowercase();
     let filter_active = !filter.is_empty();
@@ -160,10 +162,16 @@ pub fn apply(window: &MainWindow, state: &mut State, snap: &Snapshot) {
     }
 
     let mut visible: Vec<Row> = Vec::with_capacity(snap.processes.len() + 2);
-    append_section(&mut visible, "Apps", &apps, filter_active, &state.expanded);
     append_section(
         &mut visible,
-        "Background processes",
+        msg.proc_section_apps,
+        &apps,
+        filter_active,
+        &state.expanded,
+    );
+    append_section(
+        &mut visible,
+        msg.proc_section_bg,
         &services,
         filter_active,
         &state.expanded,
@@ -223,12 +231,20 @@ pub fn apply(window: &MainWindow, state: &mut State, snap: &Snapshot) {
     state.row_refs = refs;
     crate::ui::model::sync(&state.rows_model, rows);
     window.set_proc_rows(ModelRc::from(state.rows_model.clone()));
-    window.set_proc_count_label(ss(&format!("{} processes", snap.processes.len())));
+    window.set_proc_count_label(ss(&msg
+        .proc_count
+        .replace("{total}", &snap.processes.len().to_string())));
     window.set_proc_sampling(snap.ready);
     window.set_proc_sort_key(int_from_key(state.sort));
     window.set_proc_sort_desc(state.descending);
-    window.set_proc_cpu_header(ss(&format!("CPU  {:.0}%", snap.system.cpu_total)));
-    window.set_proc_mem_header(ss(&format!("Memory  {:.0}%", snap.system.ram_used_pct)));
+    window.set_proc_cpu_header(ss(&format!(
+        "{}  {:.0}%",
+        msg.proc_col_cpu, snap.system.cpu_total
+    )));
+    window.set_proc_mem_header(ss(&format!(
+        "{}  {:.0}%",
+        msg.proc_col_mem, snap.system.ram_used_pct
+    )));
 
     // Drop a stale selection when its process / group is gone.
     if let Some(pid) = state.selected_pid
@@ -255,12 +271,12 @@ pub fn apply(window: &MainWindow, state: &mut State, snap: &Snapshot) {
         .and_then(|pid| snap.processes.iter().find(|p| p.pid == pid))
         .map(|p| {
             if matches!(p.status.as_str(), "Stop" | "Stopped") {
-                "Resume"
+                msg.ctx_resume
             } else {
-                "Suspend"
+                msg.ctx_suspend
             }
         })
-        .unwrap_or("Suspend");
+        .unwrap_or(msg.ctx_suspend);
     window.set_proc_suspend_label(ss(suspend_label));
 }
 
@@ -294,6 +310,8 @@ fn proc_row(
 ) -> ProcRow {
     let icon = state.image_for(&p.name, &p.exe);
     let combined = p.disk_read_bps + p.disk_write_bps;
+    let separator = text(":", "\u{a0}:");
+    let msg = m();
     ProcRow {
         kind: if indent { 3 } else { 2 },
         label: ss(&p.name),
@@ -304,11 +322,13 @@ fn proc_row(
         mem: ss(&widgets::format_bytes(p.mem_bytes)),
         disk: ss(&widgets::format_bps(combined)),
         disk_tooltip: ss(&format!(
-            "Read: {}\nWrite: {}",
+            "{}{separator} {}\n{}{separator} {}",
+            msg.perf_read,
             widgets::format_bps(p.disk_read_bps),
+            msg.perf_write,
             widgets::format_bps(p.disk_write_bps)
         )),
-        status: ss(&p.status),
+        status: ss(display_status(&p.status)),
         status_color: status_color(&p.status),
         icon,
         expanded: false,
@@ -351,6 +371,18 @@ fn format_pct(v: f32) -> String {
         format!("{v:.1}%")
     } else {
         format!("{v:.0}%")
+    }
+}
+
+pub(crate) fn display_status(status: &str) -> &str {
+    let msg = m();
+    match status {
+        "Running" => msg.status_running,
+        "Idle" => msg.status_idle,
+        "Waiting" => msg.status_waiting,
+        "Stopped" => msg.status_stopped,
+        "Zombie" => msg.status_zombie,
+        _ => status,
     }
 }
 

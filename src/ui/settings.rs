@@ -1,5 +1,6 @@
 use slint::{ModelRc, SharedString, VecModel};
 
+use crate::i18n::{Lang, m, text};
 use crate::settings::{REFRESH_PRESETS, Settings};
 use crate::{MainWindow, RefreshPreset};
 
@@ -23,45 +24,54 @@ pub fn apply(window: &MainWindow, settings: &Settings) {
         .iter()
         .map(|(ms, label)| RefreshPreset {
             ms: *ms as i32,
-            label: ss(label),
+            label: if *ms > 1000 {
+                format!("{} {}", text("Every", "Toutes les"), format_ms(*ms)).into()
+            } else {
+                ss(label)
+            },
             selected: current == *ms,
         })
         .collect();
     window.set_set_presets(ModelRc::new(VecModel::from(presets)));
     window.set_set_refresh_ms(current as i32);
-    window.set_set_refresh_label(ss(&format!(
-        "Currently sampling every {}",
-        format_ms(current)
-    )));
+    let msg = m();
+    window.set_set_french(settings.lang() == Lang::Fr);
+    window.set_set_refresh_label(ss(&msg.set_currently.replace("{}", &format_ms(current))));
 
     let daemon = settings.daemon_enabled();
     window.set_set_daemon_enabled(daemon);
     window.set_set_daemon_status(ss(if daemon {
-        "Background sampler running"
+        msg.set_bg_running
     } else {
-        "Background sampler off"
+        msg.set_bg_off
     }));
 
     let attribution = settings.attribution_enabled();
     window.set_set_attribution_enabled(attribution);
     window.set_set_attribution_status(ss(if attribution {
-        "Attribution on — hover the CPU / Memory / Disk / GPU graphs"
+        text(
+            "Attribution on — hover a graph",
+            "Attribution activée — survolez un graphique",
+        )
     } else {
-        "Attribution off"
+        text("Attribution off", "Attribution désactivée")
     }));
 
     let gpu = settings.gpu_enabled();
     window.set_set_gpu_enabled(gpu);
     window.set_set_gpu_status(ss(if gpu {
-        "GPU monitoring on"
+        text("GPU monitoring on", "Surveillance du GPU activée")
     } else {
-        "GPU monitoring off — NVML/CUDA not loaded"
+        text(
+            "GPU monitoring off — NVML/CUDA not loaded",
+            "Surveillance du GPU désactivée — NVML/CUDA non chargés",
+        )
     }));
 
     window.set_set_version(ss(env!("CARGO_PKG_VERSION")));
     window.set_set_build(ss(if cfg!(debug_assertions) {
-        "debug"
+        msg.set_build_debug
     } else {
-        "release"
+        msg.set_build_release
     }));
 }

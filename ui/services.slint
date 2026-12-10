@@ -22,13 +22,13 @@ export component Services inherits VerticalLayout {
 
     HorizontalLayout {
         spacing: 8px;
-        Text { text: "Services"; font-size: 20px; font-weight: 700; color: Theme.text; vertical-alignment: center; }
+        Text { text: @tr("Services"); font-size: 20px; font-weight: 700; color: Theme.text; vertical-alignment: center; }
         Rectangle { horizontal-stretch: 1; }
         SmallButton { text: "⟳"; clicked => { root.reload(); } }
-        Toggle { text: "Running only"; checked: root.running-only; toggled => { root.running-only-toggled(); } }
-        SearchBox { width: 180px; placeholder: "Filter…"; text <=> root.filter; edited(t) => { root.filter-changed(t); } }
+        Toggle { text: @tr("Running only"); checked: root.running-only; toggled => { root.running-only-toggled(); } }
+        SearchBox { width: 180px; placeholder: @tr("Filter…"); text <=> root.filter; edited(t) => { root.filter-changed(t); } }
     }
-    Text { text: "systemd system + user units (.service)."; color: Theme.text-dim; }
+    Text { text: @tr("systemd system + user units (.service)."); color: Theme.text-dim; }
     if root.message != "": Text { text: root.message; color: root.message-ok ? Theme.ok : Theme.err; }
 
     Panel {
@@ -39,12 +39,12 @@ export component Services inherits VerticalLayout {
             HorizontalLayout {
                 height: 26px;
                 spacing: 4px;
-                Text { width: 280px; text: "Unit"; font-weight: 700; color: Theme.text; vertical-alignment: center; }
-                Text { width: 70px; text: "Scope"; font-weight: 700; color: Theme.text; vertical-alignment: center; }
-                Text { width: 80px; text: "Active"; font-weight: 700; color: Theme.text; vertical-alignment: center; }
-                Text { width: 80px; text: "Sub"; font-weight: 700; color: Theme.text; vertical-alignment: center; }
-                Text { horizontal-stretch: 1; text: "Description"; font-weight: 700; color: Theme.text; vertical-alignment: center; }
-                Text { width: 210px; text: "Actions"; font-weight: 700; color: Theme.text; vertical-alignment: center; }
+                Text { width: 280px; text: @tr("Unit"); font-weight: 700; color: Theme.text; vertical-alignment: center; }
+                Text { width: 70px; text: @tr("Scope"); font-weight: 700; color: Theme.text; vertical-alignment: center; }
+                Text { width: 80px; text: @tr("Active"); font-weight: 700; color: Theme.text; vertical-alignment: center; }
+                Text { width: 80px; text: @tr("Sub"); font-weight: 700; color: Theme.text; vertical-alignment: center; }
+                Text { horizontal-stretch: 1; text: @tr("Description"); font-weight: 700; color: Theme.text; vertical-alignment: center; }
+                Text { width: 210px; text: @tr("Actions"); font-weight: 700; color: Theme.text; vertical-alignment: center; }
             }
             ListView {
                 vertical-stretch: 1;
@@ -72,9 +72,9 @@ export component Services inherits VerticalLayout {
                         HorizontalLayout {
                             width: 210px;
                             spacing: 4px;
-                            SmallButton { text: "Start"; clicked => { root.action(row.index, "start"); } }
-                            SmallButton { text: "Stop"; clicked => { root.action(row.index, "stop"); } }
-                            SmallButton { text: "Restart"; clicked => { root.action(row.index, "restart"); } }
+                            SmallButton { text: @tr("Start"); clicked => { root.action(row.index, "start"); } }
+                            SmallButton { text: @tr("Stop"); clicked => { root.action(row.index, "stop"); } }
+                            SmallButton { text: @tr("Restart"); clicked => { root.action(row.index, "restart"); } }
                         }
                     }
                 }

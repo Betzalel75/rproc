@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use slint::{ModelRc, SharedString, VecModel};
 
+use crate::i18n::{m, text};
 use crate::monitor::services::{self, ServiceInfo, ServiceScope};
 use crate::theme;
 use crate::{MainWindow, ServiceRow};
@@ -11,7 +12,7 @@ pub mod properties;
 pub struct State {
     pub entries: Vec<ServiceInfo>,
     pub filter: String,
-    pub message: Option<(bool, String)>,
+    message: Option<(String, String, Result<(), String>)>,
     pub show_only_running: bool,
     rows_model: Rc<VecModel<ServiceRow>>,
 }
@@ -39,14 +40,11 @@ impl State {
         let Some(svc) = self.entries.get(index).cloned() else {
             return;
         };
-        match services::control(&svc.name, action, &svc.scope) {
-            Ok(()) => {
-                self.message = Some((true, format!("{action} {} ok", svc.name)));
-                self.refresh();
-            }
-            Err(e) => {
-                self.message = Some((false, format!("{action} {}: {e}", svc.name)));
-            }
+        let result = services::control(&svc.name, action, &svc.scope);
+        let ok = result.is_ok();
+        self.message = Some((action.to_owned(), svc.name, result));
+        if ok {
+            self.refresh();
         }
     }
 }
@@ -56,9 +54,10 @@ fn ss(s: &str) -> SharedString {
 }
 
 pub fn scope_str(s: &ServiceScope) -> &'static str {
+    let msg = m();
     match s {
-        ServiceScope::System => "system",
-        ServiceScope::User => "user",
+        ServiceScope::System => msg.svc_scope_system,
+        ServiceScope::User => msg.svc_scope_user,
     }
 }
 
@@ -97,12 +96,22 @@ pub fn apply(window: &MainWindow, state: &State) {
     let shown = rows.len();
     crate::ui::model::sync(&state.rows_model, rows);
     window.set_svc_rows(ModelRc::from(state.rows_model.clone()));
-    window.set_svc_count_label(ss(&format!("{shown} units shown")));
+    window.set_svc_count_label(ss(&m().svc_units_shown.replace("{n}", &shown.to_string())));
     window.set_svc_running_only(state.show_only_running);
     match &state.message {
-        Some((ok, msg)) => {
-            window.set_svc_message(ss(msg));
-            window.set_svc_message_ok(*ok);
+        Some((action, name, result)) => {
+            let label = match action.as_str() {
+                "start" => text("start", "Démarrage de"),
+                "stop" => text("stop", "Arrêt de"),
+                "restart" => text("restart", "Redémarrage de"),
+                _ => action,
+            };
+            let message = match result {
+                Ok(()) => format!("{label} {name} {}", text("ok", "réussi")),
+                Err(e) => format!("{label} {name}{} {e}", text(":", "\u{a0}:")),
+            };
+            window.set_svc_message(ss(&message));
+            window.set_svc_message_ok(result.is_ok());
         }
         None => window.set_svc_message(ss("")),
     }

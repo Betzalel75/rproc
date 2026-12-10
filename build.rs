@@ -3,6 +3,9 @@
 // resources for the software renderer and compile the Slint entry point.
 fn main() {
     let config = slint_build::CompilerConfiguration::new()
-        .embed_resources(slint_build::EmbedResourcesKind::EmbedForSoftwareRenderer);
+        .embed_resources(slint_build::EmbedResourcesKind::EmbedForSoftwareRenderer)
+        .with_default_translation_context(slint_build::DefaultTranslationContext::None)
+        .with_bundled_translations("translations");
+    println!("cargo:rerun-if-changed=translations");
     slint_build::compile_with_config("ui/app.slint", config).expect("compile ui/app.slint");
 }

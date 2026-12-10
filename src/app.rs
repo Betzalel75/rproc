@@ -6,6 +6,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use slint::{ComponentHandle, ModelRc, SharedString, TimerMode, VecModel};
 
 use crate::daemon;
+use crate::i18n::{self, Lang, m, text};
 use crate::monitor::Sampler;
 use crate::monitor::startup::StartupSource;
 use crate::monitor::{Snapshot, processes as procmon};
@@ -45,6 +46,8 @@ struct UiState {
 
 pub fn run(settings: Settings) -> anyhow::Result<()> {
     let window = MainWindow::new()?;
+    slint::select_bundled_translation(settings.lang().as_str())?;
+    i18n::init(settings.lang());
     let sampler = Sampler::start(
         settings.refresh_handle(),
         settings.attribution_handle(),
@@ -348,6 +351,13 @@ fn install_callbacks(window: &MainWindow, state: &Rc<RefCell<UiState>>) {
     }));
 
     // --- Settings ---
+    window.on_set_language(handler!(|w, s, french: bool| {
+        let lang = if french { Lang::Fr } else { Lang::En };
+        match slint::select_bundled_translation(lang.as_str()) {
+            Ok(()) => s.settings.set_lang(lang),
+            Err(err) => eprintln!("Could not change language: {err}"),
+        }
+    }));
     window.on_cfg_set_refresh(handler!(|w, s, ms: i32| {
         s.settings.set_refresh_ms(ms as u64);
     }));
@@ -411,22 +421,26 @@ fn proc_menu(st: &UiState, i: usize) -> Option<(Target, Menu)> {
             let has_exe = !p.exe.is_empty() && std::path::Path::new(&p.exe).exists();
             let has_cmd = !p.cmd.is_empty();
             let mut b = context_menu::Builder::new();
-            b.item("End task", Act::EndTask, true);
-            b.item("Force kill", Act::ForceKill, true);
+            b.item(m().ctx_end_task, Act::EndTask, true);
+            b.item(m().ctx_force_kill, Act::ForceKill, true);
             b.item(
-                if stopped { "Resume" } else { "Suspend" },
+                if stopped {
+                    m().ctx_resume
+                } else {
+                    m().ctx_suspend
+                },
                 Act::SuspendResume,
                 true,
             );
             b.sep();
-            b.item("Open file location", Act::OpenLocation, has_exe);
-            b.item("Search online", Act::SearchOnline, true);
+            b.item(m().ctx_open_location, Act::OpenLocation, has_exe);
+            b.item(m().ctx_search_online, Act::SearchOnline, true);
             b.sep();
-            b.item("Copy PID", Act::CopyPid, true);
-            b.item("Copy name", Act::CopyName, true);
-            b.item("Copy command line", Act::CopyCmd, has_cmd);
+            b.item(m().ctx_copy_pid, Act::CopyPid, true);
+            b.item(m().ctx_copy_name, Act::CopyName, true);
+            b.item(m().ctx_copy_cmd, Act::CopyCmd, has_cmd);
             b.sep();
-            b.item("Properties", Act::Properties, true);
+            b.item(m().ctx_properties, Act::Properties, true);
             Some((Target::Process(pid), b.finish()))
         }
         RowRef::Group(name) => {
@@ -448,22 +462,30 @@ fn proc_menu(st: &UiState, i: usize) -> Option<(Target, Menu)> {
                 .unwrap_or_default();
             let has_exe = !main_exe.is_empty() && std::path::Path::new(&main_exe).exists();
             let mut b = context_menu::Builder::new();
-            b.item(format!("End all ({n})"), Act::EndAll, true);
-            b.item(format!("Force kill all ({n})"), Act::ForceKillAll, true);
+            b.item(
+                m().ctx_end_all.replace("{n}", &n.to_string()),
+                Act::EndAll,
+                true,
+            );
+            b.item(
+                m().ctx_force_kill_all.replace("{n}", &n.to_string()),
+                Act::ForceKillAll,
+                true,
+            );
             let suspend = if all_stopped {
-                format!("Resume all ({n})")
+                m().ctx_resume_all.replace("{n}", &n.to_string())
             } else {
-                format!("Suspend all ({n})")
+                m().ctx_suspend_all.replace("{n}", &n.to_string())
             };
             b.item(suspend, Act::SuspendResumeAll, true);
             b.sep();
-            b.item("Open file location", Act::OpenLocation, has_exe);
-            b.item("Search online", Act::SearchOnline, true);
+            b.item(m().ctx_open_location, Act::OpenLocation, has_exe);
+            b.item(m().ctx_search_online, Act::SearchOnline, true);
             b.sep();
-            b.item("Copy name", Act::CopyName, true);
-            b.item("Copy all PIDs", Act::CopyAllPids, true);
+            b.item(m().ctx_copy_name, Act::CopyName, true);
+            b.item(m().ctx_copy_all_pids, Act::CopyAllPids, true);
             b.sep();
-            b.item("Properties", Act::Properties, true);
+            b.item(m().ctx_properties, Act::Properties, true);
             Some((Target::Group(name), b.finish()))
         }
         RowRef::Section => None,
@@ -473,13 +495,13 @@ fn proc_menu(st: &UiState, i: usize) -> Option<(Target, Menu)> {
 fn svc_menu(st: &UiState, i: usize) -> Option<(Target, Menu)> {
     st.services.entries.get(i)?;
     let mut b = context_menu::Builder::new();
-    b.item("Start", Act::SvcStart, true);
-    b.item("Stop", Act::SvcStop, true);
-    b.item("Restart", Act::SvcRestart, true);
+    b.item(m().svc_start, Act::SvcStart, true);
+    b.item(m().svc_stop, Act::SvcStop, true);
+    b.item(m().svc_restart, Act::SvcRestart, true);
     b.sep();
-    b.item("Copy unit name", Act::CopyUnit, true);
+    b.item(m().svc_ctx_copy_unit, Act::CopyUnit, true);
     b.sep();
-    b.item("Properties", Act::Properties, true);
+    b.item(m().ctx_properties, Act::Properties, true);
     Some((Target::Service(i), b.finish()))
 }
 
@@ -490,12 +512,12 @@ fn start_menu(st: &UiState, i: usize) -> Option<(Target, Menu)> {
         StartupSource::UserAutostart | StartupSource::SystemAutostart
     );
     let mut b = context_menu::Builder::new();
-    b.item("Copy name", Act::CopyName, true);
+    b.item(m().ctx_copy_name, Act::CopyName, true);
     if is_desktop {
-        b.item("Open .desktop file", Act::OpenDesktop, true);
+        b.item(m().startup_ctx_open_desktop, Act::OpenDesktop, true);
     }
     b.sep();
-    b.item("Properties", Act::Properties, true);
+    b.item(m().ctx_properties, Act::Properties, true);
     Some((Target::Startup(i), b.finish()))
 }
 
@@ -749,47 +771,52 @@ fn process_content(view: &ProcessPropertiesView, p: &procmon::ProcInfo) -> PropC
         .map(|d| format_duration(d.as_secs()));
 
     let mut stats = vec![
-        stat("PID", &p.pid.to_string()),
+        stat(m().prop_pid, &p.pid.to_string()),
         stat(
-            "Parent PID",
+            m().prop_parent_pid,
             &p.parent
                 .map(|v| v.to_string())
                 .unwrap_or_else(|| "—".into()),
         ),
-        stat("User", if p.user.is_empty() { "—" } else { &p.user }),
-        stat("Status", &p.status),
+        stat(m().prop_user, if p.user.is_empty() { "—" } else { &p.user }),
+        stat(m().prop_status, processes::display_status(&p.status)),
         separator(),
-        stat("CPU", &format!("{:.1}%", p.cpu_pct)),
-        stat("Memory (RSS)", &format_bytes(p.mem_bytes)),
-        stat("Virtual memory", &format_bytes(p.virt_bytes)),
-        stat("Threads", &p.threads.to_string()),
+        stat(m().prop_cpu, &format!("{:.1}%", p.cpu_pct)),
+        stat(m().prop_mem_rss, &format_bytes(p.mem_bytes)),
+        stat(m().prop_virt_mem, &format_bytes(p.virt_bytes)),
+        stat(m().prop_threads, &p.threads.to_string()),
     ];
     if let Some(fds) = view.fd_count {
-        stats.push(stat("Open file descriptors", &fds.to_string()));
+        stats.push(stat(m().prop_fds, &fds.to_string()));
     }
     if let Some(up) = &uptime {
-        stats.push(stat("Running for", up));
+        stats.push(stat(m().prop_running_for, up));
     }
 
     let mut paths = Vec::new();
     if !p.exe.is_empty() {
-        paths.push(path_field("Executable", &p.exe, true, false));
+        paths.push(path_field(m().prop_executable, &p.exe, true, false));
     }
     if let Some(cwd) = &view.cwd {
-        paths.push(path_field("Working directory", cwd, false, false));
+        paths.push(path_field(m().prop_working_dir, cwd, false, false));
     }
     for c in &view.configs {
-        paths.push(path_field("Config", &c.to_string_lossy(), false, true));
+        paths.push(path_field(
+            m().prop_config,
+            &c.to_string_lossy(),
+            false,
+            true,
+        ));
     }
 
     PropContent {
-        title: format!("Properties: {}", p.name),
+        title: m().prop_title.replace("{name}", &p.name),
         stats,
         paths,
         free_label: if p.cmd.is_empty() {
             String::new()
         } else {
-            "Command line".into()
+            m().prop_cmdline.into()
         },
         free_text: p.cmd.clone(),
         can_reload: true,
@@ -799,40 +826,50 @@ fn process_content(view: &ProcessPropertiesView, p: &procmon::ProcInfo) -> PropC
 fn service_content(view: &ServicePropertiesView) -> PropContent {
     let d = &view.data;
     let mut stats = vec![
-        stat("Unit", &view.name),
-        stat("Scope", services::scope_str(&view.scope)),
+        stat(m().svc_prop_unit, &view.name),
+        stat(m().svc_prop_scope, services::scope_str(&view.scope)),
     ];
-    push_if(&mut stats, "Description", &d.description);
+    push_if(&mut stats, m().svc_prop_desc, &d.description);
     stats.push(separator());
-    push_if(&mut stats, "Load", &d.load_state);
-    push_if(&mut stats, "Active", &d.active_state);
-    push_if(&mut stats, "Sub", &d.sub_state);
-    push_if(&mut stats, "Unit file state", &d.unit_file_state);
+    push_if(&mut stats, m().svc_prop_load, &d.load_state);
+    push_if(&mut stats, m().svc_prop_active, &d.active_state);
+    push_if(&mut stats, m().svc_prop_sub, &d.sub_state);
+    push_if(&mut stats, m().svc_prop_unit_file_state, &d.unit_file_state);
     if !d.main_pid.is_empty() && d.main_pid != "0" {
-        stats.push(stat("Main PID", &d.main_pid));
+        stats.push(stat(m().svc_prop_main_pid, &d.main_pid));
     }
-    push_if(&mut stats, "User", &d.user);
+    push_if(&mut stats, m().prop_user, &d.user);
     if !d.memory_current.is_empty()
         && d.memory_current != "[not set]"
         && d.memory_current != "0"
         && let Ok(bytes) = d.memory_current.parse::<u64>()
     {
-        stats.push(stat("Memory", &format_bytes(bytes)));
+        stats.push(stat(m().svc_prop_mem, &format_bytes(bytes)));
     }
     if !d.tasks_current.is_empty() && d.tasks_current != "[not set]" {
-        stats.push(stat("Tasks", &d.tasks_current));
+        stats.push(stat(m().svc_prop_tasks, &d.tasks_current));
     }
 
     let mut paths = Vec::new();
     if !d.fragment_path.is_empty() {
-        paths.push(path_field("Unit file", &d.fragment_path, true, false));
+        paths.push(path_field(
+            m().svc_prop_unit_file,
+            &d.fragment_path,
+            true,
+            false,
+        ));
     }
     for p in &d.drop_in_paths {
-        paths.push(path_field("Drop-in", p, false, true));
+        paths.push(path_field(
+            text("Drop-in", "Fichier de surcharge"),
+            p,
+            false,
+            true,
+        ));
     }
     if !d.working_directory.is_empty() && d.working_directory != "[not set]" {
         paths.push(path_field(
-            "Working directory",
+            m().prop_working_dir,
             &d.working_directory,
             false,
             false,
@@ -840,13 +877,13 @@ fn service_content(view: &ServicePropertiesView) -> PropContent {
     }
 
     PropContent {
-        title: format!("Properties: {}", view.name),
+        title: m().prop_title.replace("{name}", &view.name),
         stats,
         paths,
         free_label: if d.exec_start.is_empty() {
             String::new()
         } else {
-            "ExecStart".into()
+            m().svc_prop_execstart.into()
         },
         free_text: d.exec_start.clone(),
         can_reload: true,
@@ -859,7 +896,7 @@ fn startup_content(
 ) -> PropContent {
     let Some(e) = entries.get(view.idx) else {
         return PropContent {
-            title: "Properties".into(),
+            title: m().ctx_properties.into(),
             stats: Vec::new(),
             paths: Vec::new(),
             free_label: String::new(),
@@ -874,22 +911,22 @@ fn startup_content(
     );
 
     let mut stats = vec![
-        stat("Name", &title),
-        stat("Source", startup::scope_badge(&e.source)),
+        stat(m().startup_prop_name, &title),
+        stat(m().startup_prop_source, startup::scope_badge(&e.source)),
     ];
-    push_if(&mut stats, "Description", &e.comment);
+    push_if(&mut stats, m().svc_prop_desc, &e.comment);
     stats.push(stat(
-        "Boot time",
+        m().startup_prop_boot_time,
         &crate::ui::startup::filter::format_boot_time(e.boot_time_ms),
     ));
     stats.push(stat(
-        "State",
+        m().startup_prop_state,
         if e.critical {
-            "Protected (managed by systemd)"
+            m().startup_prop_state_protected
         } else if e.enabled {
-            "Enabled"
+            m().startup_prop_state_enabled
         } else {
-            "Disabled"
+            m().startup_prop_state_disabled
         },
     ));
     stats.push(separator());
@@ -900,51 +937,65 @@ fn startup_content(
 
     if !is_systemd {
         paths.push(path_field(
-            ".desktop file",
+            m().startup_prop_desktop_file,
             &e.path.to_string_lossy(),
             true,
             false,
         ));
         if !e.exec.is_empty() {
-            free_label = "Exec".into();
+            free_label = m().startup_prop_exec.into();
             free_text = e.exec.clone();
         }
         if !e.icon.is_empty() {
-            stats.push(stat("Icon", &e.icon));
+            stats.push(stat(m().startup_prop_icon, &e.icon));
         }
     }
 
     if let Some(props) = &view.systemd {
-        stats.push(stat("Unit", &e.exec));
-        push_if(&mut stats, "Unit file state", &props.unit_file_state);
-        push_if(&mut stats, "Active", &props.active_state);
-        push_if(&mut stats, "Sub", &props.sub_state);
+        stats.push(stat(m().svc_prop_unit, &e.exec));
+        push_if(
+            &mut stats,
+            m().svc_prop_unit_file_state,
+            &props.unit_file_state,
+        );
+        push_if(&mut stats, m().svc_prop_active, &props.active_state);
+        push_if(&mut stats, m().svc_prop_sub, &props.sub_state);
         if !props.main_pid.is_empty() && props.main_pid != "0" {
-            stats.push(stat("Main PID", &props.main_pid));
+            stats.push(stat(m().svc_prop_main_pid, &props.main_pid));
         }
-        push_if(&mut stats, "User", &props.user);
+        push_if(&mut stats, m().prop_user, &props.user);
         if !props.fragment_path.is_empty() {
-            paths.push(path_field("Unit file", &props.fragment_path, true, false));
+            paths.push(path_field(
+                m().svc_prop_unit_file,
+                &props.fragment_path,
+                true,
+                false,
+            ));
         }
         for p in &props.drop_in_paths {
-            paths.push(path_field("Drop-in", p, false, true));
+            paths.push(path_field(
+                text("Drop-in", "Fichier de surcharge"),
+                p,
+                false,
+                true,
+            ));
         }
         if !props.working_directory.is_empty() && props.working_directory != "[not set]" {
             paths.push(path_field(
-                "Working directory",
+                m().prop_working_dir,
                 &props.working_directory,
                 false,
                 false,
             ));
         }
         if !props.exec_start.is_empty() {
-            free_label = "ExecStart".into();
+            free_label = m().svc_prop_execstart.into();
             free_text = props.exec_start.clone();
         }
     }
 
     PropContent {
-        title: format!("Properties: {title}"),
+        title: m().prop_title.replace("{name}", &title),
         stats,
         paths,
         free_label,

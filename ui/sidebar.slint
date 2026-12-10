@@ -127,12 +127,12 @@ export component Sidebar inherits Rectangle {
         padding: root.compact ? 6px : 12px;
         spacing: 4px;
         Rectangle { height: 6px; }
-        SideButton { kind: 0; label: "Processes"; compact: root.compact; selected: root.tab == 0; clicked => { root.select(0); } }
-        SideButton { kind: 1; label: "Performance"; compact: root.compact; selected: root.tab == 1; clicked => { root.select(1); } }
-        SideButton { kind: 2; label: "Startup apps"; compact: root.compact; selected: root.tab == 2; clicked => { root.select(2); } }
-        SideButton { kind: 3; label: "Services"; compact: root.compact; selected: root.tab == 3; clicked => { root.select(3); } }
+        SideButton { kind: 0; label: @tr("Processes"); compact: root.compact; selected: root.tab == 0; clicked => { root.select(0); } }
+        SideButton { kind: 1; label: @tr("Performance"); compact: root.compact; selected: root.tab == 1; clicked => { root.select(1); } }
+        SideButton { kind: 2; label: @tr("Startup apps"); compact: root.compact; selected: root.tab == 2; clicked => { root.select(2); } }
+        SideButton { kind: 3; label: @tr("Services"); compact: root.compact; selected: root.tab == 3; clicked => { root.select(3); } }
         Rectangle { vertical-stretch: 1; }
-        SideButton { kind: 4; label: "Settings"; compact: root.compact; selected: root.tab == 4; clicked => { root.select(4); } }
+        SideButton { kind: 4; label: @tr("Settings"); compact: root.compact; selected: root.tab == 4; clicked => { root.select(4); } }
         Rectangle { height: 6px; }
     }
 }

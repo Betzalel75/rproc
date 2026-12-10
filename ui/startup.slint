@@ -31,7 +31,7 @@ component StartupCard inherits Card {
             HorizontalLayout {
                 spacing: 6px;
                 Text { text: data.name; font-weight: 700; font-size: 14px; color: Theme.text; vertical-alignment: center; }
-                if data.locked: Text { text: "protected"; color: Theme.warn; font-size: 11px; font-weight: 700; vertical-alignment: center; }
+                if data.locked: Text { text: @tr("protected"); color: Theme.warn; font-size: 11px; font-weight: 700; vertical-alignment: center; }
                 Rectangle { horizontal-stretch: 1; }
             }
             if data.comment != "": Text { text: data.comment; color: Theme.text-dim; font-size: 11px; }
@@ -42,7 +42,7 @@ component StartupCard inherits Card {
             alignment: center;
             spacing: 4px;
             Toggle {
-                text: data.locked ? "Protected" : (data.enabled ? "Enabled" : "Disabled");
+                text: data.locked ? @tr("Protected") : (data.enabled ? @tr("Enabled") : @tr("Disabled"));
                 checked: data.enabled && !data.locked;
                 enabled: !data.locked;
                 toggled => { root.toggle(data.index, !data.enabled); }
@@ -55,8 +55,8 @@ component StartupCard inherits Card {
             HorizontalLayout {
                 alignment: end;
                 spacing: 4px;
-                if data.is-desktop: SmallButton { text: "Open"; clicked => { root.open-desktop(data.index); } }
-                SmallButton { text: "Properties"; clicked => { root.properties(data.index); } }
+                if data.is-desktop: SmallButton { text: @tr("Open"); clicked => { root.open-desktop(data.index); } }
+                SmallButton { text: @tr("Properties"); clicked => { root.properties(data.index); } }
             }
         }
     }
@@ -79,13 +79,13 @@ export component Startup inherits VerticalLayout {
 
     HorizontalLayout {
         spacing: 8px;
-        Text { text: "Startup apps"; font-size: 20px; font-weight: 700; color: Theme.text; vertical-alignment: center; }
+        Text { text: @tr("Startup apps"); font-size: 20px; font-weight: 700; color: Theme.text; vertical-alignment: center; }
         Rectangle { horizontal-stretch: 1; }
         SmallButton { text: "⟳"; clicked => { root.reload(); } }
-        SearchBox { placeholder: "Filter by name or time (e.g. >0.5)"; text <=> root.filter; edited(t) => { root.filter-changed(t); } }
+        SearchBox { placeholder: @tr("Filter by name or time (e.g. >0.5)"); text <=> root.filter; edited(t) => { root.filter-changed(t); } }
     }
     Text {
-        text: "Sorted by boot time (descending). Units managed by systemd dependencies are protected and cannot be disabled.";
+        text: @tr("Sorted by boot time (descending). Units managed by systemd dependencies are protected and cannot be disabled.");
         color: Theme.text-dim;
         wrap: word-wrap;
     }
@@ -96,7 +96,7 @@ export component Startup inherits VerticalLayout {
         VerticalLayout {
             spacing: 6px;
             padding-right: 12px;
-            if root.normal.length > 0: Text { text: "Startup apps & services"; color: Theme.text; font-weight: 700; }
+            if root.normal.length > 0: Text { text: @tr("Startup apps & services"); color: Theme.text; font-weight: 700; }
             for e in root.normal: StartupCard {
                 data: e;
                 toggle(i, en) => { root.toggle(i, en); }
@@ -105,9 +105,9 @@ export component Startup inherits VerticalLayout {
                 context(i, x, y) => { root.row-context(i, x, y); }
             }
             if root.critical.length > 0: Rectangle { height: 10px; }
-            if root.critical.length > 0: Text { text: "Protected by systemd"; color: Theme.warn; font-weight: 700; }
+            if root.critical.length > 0: Text { text: @tr("Protected by systemd"); color: Theme.warn; font-weight: 700; }
             if root.critical.length > 0: Text {
-                text: "These services are pulled in by dependency (state: static/generated/alias). `systemctl disable` has no effect on them.";
+                text: @tr("These services are pulled in by dependency (state: static/generated/alias). `systemctl disable` has no effect on them.");
                 color: Theme.text-dim; font-size: 11px; wrap: word-wrap;
             }
             for e in root.critical: StartupCard {

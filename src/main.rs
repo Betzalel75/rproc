@@ -4,6 +4,7 @@ slint::include_modules!();
 
 mod app;
 mod daemon;
+mod i18n;
 mod monitor;
 mod settings;
 mod theme;

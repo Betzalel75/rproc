@@ -3,6 +3,7 @@ use std::rc::Rc;
 
 use slint::{ModelRc, SharedString, VecModel};
 
+use crate::i18n::{m, text};
 use crate::monitor::Snapshot;
 use crate::theme;
 use crate::ui::widgets::{
@@ -102,11 +103,12 @@ pub fn apply(window: &MainWindow, state: &State, snap: &Snapshot, attribution_en
 }
 
 fn build_cards(state: &State, snap: &Snapshot) -> Vec<CardData> {
+    let msg = m();
     let mut out = Vec::new();
 
     out.push(card_pct(
         "cpu",
-        "CPU",
+        msg.perf_cpu,
         &snap.system.cpu_brand,
         snap.system.cpu_total,
         snap.system.cpu_temp_c,
@@ -122,7 +124,7 @@ fn build_cards(state: &State, snap: &Snapshot) -> Vec<CardData> {
     );
     out.push(card_pct(
         "mem",
-        "Memory",
+        msg.perf_memory,
         &ram_value,
         snap.system.ram_used_pct,
         0.0,
@@ -136,7 +138,9 @@ fn build_cards(state: &State, snap: &Snapshot) -> Vec<CardData> {
         let hist = snap.history.gpu_util.get(i).unwrap_or(&empty_f32);
         out.push(card_pct(
             &format!("gpu{i}"),
-            &format!("GPU {} ({})", i, gpu.vendor),
+            &msg.perf_gpu
+                .replace("{i}", &i.to_string())
+                .replace("{vendor}", &gpu.vendor),
             &gpu.name,
             gpu.util_pct,
             gpu.temp_c,
@@ -160,7 +164,7 @@ fn build_cards(state: &State, snap: &Snapshot) -> Vec<CardData> {
             .unwrap_or(&empty_f64);
         out.push(card_bps(
             &format!("disk{i}"),
-            &format!("Disk {}", short_disk_name(&d.name)),
+            &msg.perf_disk.replace("{name}", &short_disk_name(&d.name)),
             d.read_bps + d.write_bps,
             d.temp_c,
             &combined_disk(r, w),
@@ -198,7 +202,7 @@ fn card_pct(
     selected: bool,
 ) -> CardData {
     let value_str = if value.is_nan() {
-        "N/A".to_string()
+        text("N/A", "N/D").to_string()
     } else {
         format!("{value:.0}%")
     };
@@ -252,6 +256,8 @@ fn series_f64(history: &VecDeque<f64>, max: f64, color: slint::Color) -> GraphSe
 }
 
 fn apply_detail(window: &MainWindow, state: &State, snap: &Snapshot, attribution_enabled: bool) {
+    let msg = m();
+    let colon = text(":", "\u{a0}:");
     let empty_f32: VecDeque<f32> = VecDeque::new();
     let empty_f64: VecDeque<f64> = VecDeque::new();
 
@@ -264,28 +270,38 @@ fn apply_detail(window: &MainWindow, state: &State, snap: &Snapshot, attribution
     let mut gpu_warning = String::new();
     let mut attrib_kind: Option<attribution::Kind> = None;
     // Per-series labels used by the hover readout.
-    let mut series_data: Vec<(String, SeriesRef<'_>)> = Vec::new();
+    let mut series_data: Vec<(&str, SeriesRef<'_>)> = Vec::new();
 
     match state.section {
         Section::Cpu => {
-            title = format!("CPU: {}", snap.system.cpu_brand);
+            title = format!("{}{colon} {}", msg.perf_cpu, snap.system.cpu_brand);
             subtitle = format!(
-                "{} cores ({} logical) · {} MHz",
-                snap.system.physical_cores, snap.system.logical_cores, snap.system.cpu_freq_mhz
+                "{} {} ({} {}) · {} MHz",
+                snap.system.physical_cores,
+                text("cores", "cœurs"),
+                snap.system.logical_cores,
+                text("logical", "logiques"),
+                snap.system.cpu_freq_mhz
             );
             series.push(series_f32(
                 &snap.history.cpu_total,
                 100.0,
                 theme::graph_cpu(),
             ));
-            series_data.push((String::new(), SeriesRef::F32(&snap.history.cpu_total, true)));
-            stats.push(stat("Current", &format!("{:.0}%", snap.system.cpu_total)));
-            stats.push(stat("Uptime", &format_duration(snap.system.uptime_secs)));
+            series_data.push(("", SeriesRef::F32(&snap.history.cpu_total, true)));
+            stats.push(stat(
+                msg.perf_current,
+                &format!("{:.0}%", snap.system.cpu_total),
+            ));
+            stats.push(stat(
+                msg.perf_uptime,
+                &format_duration(snap.system.uptime_secs),
+            ));
             show_cores = true;
             for (i, v) in snap.system.per_core.iter().enumerate() {
                 let h = snap.history.per_core_cpu.get(i).unwrap_or(&empty_f32);
                 cores.push(CoreCell {
-                    label: ss(&format!("Core {i}")),
+                    label: ss(&msg.perf_core.replace("{n}", &i.to_string())),
                     value: ss(&format!("{v:.0}%")),
                     values: graph::norm_f32(h, 100.0),
                 });
@@ -293,19 +309,20 @@ fn apply_detail(window: &MainWindow, state: &State, snap: &Snapshot, attribution
             attrib_kind = Some(attribution::Kind::Cpu);
         }
         Section::Memory => {
-            title = "Memory".into();
-            subtitle = format!("{} total", format_bytes(snap.system.ram_total));
+            title = msg.perf_memory.into();
+            subtitle = format!(
+                "{} {}",
+                format_bytes(snap.system.ram_total),
+                text("total", "au total")
+            );
             series.push(series_f32(
                 &snap.history.ram_used_pct,
                 100.0,
                 theme::graph_ram(),
             ));
-            series_data.push((
-                String::new(),
-                SeriesRef::F32(&snap.history.ram_used_pct, true),
-            ));
+            series_data.push(("", SeriesRef::F32(&snap.history.ram_used_pct, true)));
             stats.push(stat(
-                "Used",
+                msg.perf_used,
                 &format!(
                     "{} ({:.0}%)",
                     format_bytes(snap.system.ram_used),
@@ -313,21 +330,31 @@ fn apply_detail(window: &MainWindow, state: &State, snap: &Snapshot, attribution
                 ),
             ));
             stats.push(stat(
-                "Available",
+                msg.perf_available,
                 &format_bytes(snap.system.ram_total.saturating_sub(snap.system.ram_used)),
             ));
             stats.push(separator());
-            stats.push(stat("Swap total", &format_bytes(snap.system.swap_total)));
-            stats.push(stat("Swap used", &format_bytes(snap.system.swap_used)));
+            stats.push(stat(
+                msg.perf_swap_total,
+                &format_bytes(snap.system.swap_total),
+            ));
+            stats.push(stat(
+                msg.perf_swap_used,
+                &format_bytes(snap.system.swap_used),
+            ));
             attrib_kind = Some(attribution::Kind::Ram);
         }
         Section::Disk(i) => {
             if let Some(d) = snap.system.disks.get(i) {
-                title = format!("Disk: {}", short_disk_name(&d.name));
+                title = format!(
+                    "{}{colon} {}",
+                    text("Disk", "Disque"),
+                    short_disk_name(&d.name)
+                );
                 let part_word = if d.partitions > 1 {
-                    "partitions"
+                    msg.perf_partitions
                 } else {
-                    "partition"
+                    msg.perf_partition
                 };
                 subtitle = format!("{} · {} {}", d.fs, d.partitions, part_word);
                 let r = snap
@@ -343,22 +370,22 @@ fn apply_detail(window: &MainWindow, state: &State, snap: &Snapshot, attribution
                 let max = widgets::max_in(r.iter().zip(w.iter()).map(|(a, b)| a + b)).max(1.0);
                 series.push(series_f64(r, max, theme::graph_disk()));
                 series.push(series_f64(w, max, theme::graph_net()));
-                series_data.push(("read".into(), SeriesRef::F64(r)));
-                series_data.push(("write".into(), SeriesRef::F64(w)));
-                stats.push(stat("Read", &widgets::format_bps(d.read_bps)));
-                stats.push(stat("Write", &widgets::format_bps(d.write_bps)));
+                series_data.push((text("read", "lecture"), SeriesRef::F64(r)));
+                series_data.push((text("write", "écriture"), SeriesRef::F64(w)));
+                stats.push(stat(msg.perf_read, &widgets::format_bps(d.read_bps)));
+                stats.push(stat(msg.perf_write, &widgets::format_bps(d.write_bps)));
                 stats.push(separator());
-                stats.push(stat("Total", &format_bytes(d.total)));
-                stats.push(stat("Used", &format_bytes(d.used)));
+                stats.push(stat(msg.perf_total, &format_bytes(d.total)));
+                stats.push(stat(msg.perf_used_space, &format_bytes(d.used)));
                 if !d.mounts.is_empty() {
                     stats.push(separator());
                     for m in &d.mounts {
-                        stats.push(stat("Mount", m));
+                        stats.push(stat(msg.perf_mount, m));
                     }
                 }
                 attrib_kind = Some(attribution::Kind::Disk);
             } else {
-                title = "No disk".into();
+                title = msg.perf_no_disk.into();
             }
         }
         Section::Network(i) => {
@@ -370,48 +397,45 @@ fn apply_detail(window: &MainWindow, state: &State, snap: &Snapshot, attribution
                 let max = widgets::max_in(rx.iter().chain(tx.iter()).copied()).max(1.0);
                 series.push(series_f64(rx, max, theme::graph_net()));
                 series.push(series_f64(tx, max, theme::graph_disk()));
-                series_data.push(("rx".into(), SeriesRef::F64(rx)));
-                series_data.push(("tx".into(), SeriesRef::F64(tx)));
-                stats.push(stat("Receive", &widgets::format_bps(n.rx_bps)));
-                stats.push(stat("Send", &widgets::format_bps(n.tx_bps)));
+                series_data.push((text("rx", "réception"), SeriesRef::F64(rx)));
+                series_data.push((text("tx", "envoi"), SeriesRef::F64(tx)));
+                stats.push(stat(msg.perf_receive, &widgets::format_bps(n.rx_bps)));
+                stats.push(stat(msg.perf_send, &widgets::format_bps(n.tx_bps)));
                 stats.push(separator());
-                stats.push(stat("Total received", &format_bytes(n.rx_total)));
-                stats.push(stat("Total sent", &format_bytes(n.tx_total)));
+                stats.push(stat(msg.perf_total_recv, &format_bytes(n.rx_total)));
+                stats.push(stat(msg.perf_total_sent, &format_bytes(n.tx_total)));
                 // Network attribution is intentionally unavailable.
             } else {
-                title = "No interface".into();
+                title = msg.perf_no_iface.into();
             }
         }
         Section::Gpu(i) => {
             if let Some(g) = snap.gpus.get(i) {
-                title = format!("GPU: {}", g.name);
-                subtitle = format!("{} · driver {}", g.vendor, g.driver);
+                title = format!("GPU{colon} {}", g.name);
+                subtitle = format!("{} · {} {}", g.vendor, text("driver", "pilote"), g.driver);
                 if g.util_pct.is_nan() {
                     gpu_warning = if g.vendor.eq_ignore_ascii_case("Intel") {
-                        "rproc could not open the Intel i915/xe perf PMU. The kernel requires \
-                         CAP_PERFMON, or kernel.perf_event_paranoid ≤ 2, to read GPU engine counters."
-                            .into()
+                        msg.gpu_unavailable_detail_intel
                     } else {
-                        "rproc could not read this GPU's utilization counter. The kernel requires \
-                         elevated permissions to access the perf PMU."
-                            .into()
-                    };
+                        msg.gpu_unavailable_detail_other
+                    }
+                    .into();
                 }
                 let util = snap.history.gpu_util.get(i).unwrap_or(&empty_f32);
                 let mem = snap.history.gpu_mem_pct.get(i).unwrap_or(&empty_f32);
                 series.push(series_f32(util, 100.0, theme::graph_gpu()));
                 series.push(series_f32(mem, 100.0, theme::graph_ram()));
-                series_data.push(("util".into(), SeriesRef::F32(util, true)));
-                series_data.push(("vram".into(), SeriesRef::F32(mem, true)));
+                series_data.push((text("util", "utilisation"), SeriesRef::F32(util, true)));
+                series_data.push(("vram", SeriesRef::F32(mem, true)));
                 let util_label = if g.util_pct.is_nan() {
-                    "N/A".to_string()
+                    text("N/A", "N/D").to_string()
                 } else {
                     format!("{:.0}%", g.util_pct)
                 };
-                stats.push(stat("Utilization", &util_label));
+                stats.push(stat(msg.perf_gpu_util, &util_label));
                 if g.mem_total > 0 {
                     stats.push(stat(
-                        "VRAM",
+                        msg.perf_gpu_vram,
                         &format!(
                             "{} / {} ({:.0}%)",
                             format_bytes(g.mem_used),
@@ -421,20 +445,26 @@ fn apply_detail(window: &MainWindow, state: &State, snap: &Snapshot, attribution
                     ));
                 }
                 if g.temp_c > 0.0 {
-                    stats.push(stat("Temperature", &format!("{:.0}C", g.temp_c)));
+                    stats.push(stat(msg.perf_gpu_temp, &format!("{:.0}C", g.temp_c)));
                 }
                 if g.power_w > 0.0 {
-                    stats.push(stat("Power", &format!("{:.1} W", g.power_w)));
+                    stats.push(stat(msg.perf_gpu_power, &format!("{:.1} W", g.power_w)));
                 }
                 if g.clock_mhz > 0 {
-                    stats.push(stat("Core clock", &format!("{} MHz", g.clock_mhz)));
+                    stats.push(stat(
+                        msg.perf_gpu_core_clock,
+                        &format!("{} MHz", g.clock_mhz),
+                    ));
                 }
                 if g.mem_clock_mhz > 0 {
-                    stats.push(stat("Memory clock", &format!("{} MHz", g.mem_clock_mhz)));
+                    stats.push(stat(
+                        msg.perf_gpu_mem_clock,
+                        &format!("{} MHz", g.mem_clock_mhz),
+                    ));
                 }
                 attrib_kind = Some(attribution::Kind::Gpu);
             } else {
-                title = "No GPU".into();
+                title = msg.perf_no_gpu.into();
             }
         }
     }

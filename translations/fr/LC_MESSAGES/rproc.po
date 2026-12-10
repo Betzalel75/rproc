@@ -1,0 +1,203 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: rproc\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid " · sampling…"
+msgstr " · échantillonnage…"
+
+msgid "About"
+msgstr "À propos"
+
+msgid "Actions"
+msgstr "Actions"
+
+msgid "Active"
+msgstr "État"
+
+msgid "Background history"
+msgstr "Historique en arrière-plan"
+
+msgid "Build"
+msgstr "Compilation"
+
+msgid "Copy PID"
+msgstr "Copier le PID"
+
+msgid "Custom"
+msgstr "Personnalisé"
+
+msgid "Description"
+msgstr "Description"
+
+msgid "Disabled"
+msgstr "Désactivé"
+
+msgid "Disk (R+W)"
+msgstr "Disque (L+É)"
+
+msgid "Enabled"
+msgstr "Activé"
+
+msgid "End all ({})"
+msgstr "Tout arrêter ({})"
+
+msgid "End task"
+msgstr "Arrêter"
+
+msgid "Filter by name or PID"
+msgstr "Filtrer par nom ou PID"
+
+msgid "Filter by name or time (e.g. >0.5)"
+msgstr "Nom ou durée (ex. >0.5)"
+
+msgid "Filter…"
+msgstr "Filtrer…"
+
+msgid "Force kill"
+msgstr "Forcer l’arrêt"
+
+msgid "Force kill all ({})"
+msgstr "Tout arrêter de force ({})"
+
+msgid "GPU monitoring"
+msgstr "Surveillance du GPU"
+
+msgid "GPU utilization unavailable"
+msgstr "Utilisation du GPU indisponible"
+
+msgid "Hover the graph to see which processes were busiest at that moment."
+msgstr "Survolez le graphique pour voir les processus les plus actifs à cet instant."
+
+msgid "How often the sampler thread polls the system. Lower intervals feel snappier but use more CPU."
+msgstr "Intervalle entre deux relevés système. Un intervalle plus court rend l’affichage plus réactif, mais sollicite davantage le CPU."
+
+msgid "Keep the last 60 seconds in the background"
+msgstr "Conserver les 60 dernières secondes en arrière-plan"
+
+msgid "Language"
+msgstr "Langue"
+
+msgid "Monitor the GPU"
+msgstr "Surveiller le GPU"
+
+msgid "Name"
+msgstr "Nom"
+
+msgid "No measurable process activity at this point."
+msgstr "Aucune activité mesurable des processus à cet instant."
+
+msgid "Open"
+msgstr "Ouvrir"
+
+msgid "Open location"
+msgstr "Ouvrir le dossier"
+
+msgid "PID"
+msgstr "PID"
+
+msgid "Per-core usage"
+msgstr "Utilisation par cœur"
+
+msgid "Per-process graph attribution"
+msgstr "Activité des processus sur les graphiques"
+
+msgid "Performance"
+msgstr "Performances"
+
+msgid "Processes"
+msgstr "Processus"
+
+msgid "Properties"
+msgstr "Propriétés"
+
+msgid "Protected"
+msgstr "Protégé"
+
+msgid "Protected by systemd"
+msgstr "Protégés par systemd"
+
+msgid "Read GPU utilization, VRAM, temperature and power. On NVIDIA this loads the NVML/CUDA libraries (~20 MB resident). Turn it off to reclaim that memory if you don't need GPU stats — restart rproc for the full saving once it has been loaded."
+msgstr "Relève l’utilisation du GPU, la VRAM, la température et la puissance. Sur NVIDIA, cette option charge les bibliothèques NVML/CUDA (environ 20 Mo de mémoire résidente). Désactivez-la si ces mesures ne vous sont pas utiles. Si les bibliothèques sont déjà chargées, redémarrez rproc pour libérer toute la mémoire qu’elles occupent."
+
+msgid "Record the heaviest processes behind each point on the CPU, memory, disk and GPU graphs. When on, hover any point to see the top processes. This makes the sampler scan the full process list every tick, so it's off by default."
+msgstr "Relève les processus les plus gourmands à chaque point des graphiques du CPU, de la mémoire, du disque et du GPU. Survolez un point pour les afficher. Cette option parcourt la liste complète des processus à chaque relevé et reste donc désactivée par défaut."
+
+msgid "Refresh rate"
+msgstr "Fréquence d’actualisation"
+
+msgid "Restart"
+msgstr "Relancer"
+
+msgid "Run a tiny background process that records the last 60 s of CPU, memory, disk, network and GPU activity, so rproc shows recent history the moment you reopen it — even after a restart."
+msgstr "Un processus léger en arrière-plan enregistre les 60 dernières secondes d’activité du CPU, de la mémoire, du disque, du réseau et du GPU. L’historique s’affiche dès la réouverture de rproc, même après un redémarrage."
+
+msgid "Running only"
+msgstr "Actifs uniquement"
+
+msgid "Scope"
+msgstr "Portée"
+
+msgid "Search ↗"
+msgstr "Chercher ↗"
+
+msgid "Services"
+msgstr "Services"
+
+msgid "Settings"
+msgstr "Paramètres"
+
+msgid "Show top processes on graph hover"
+msgstr "Afficher les processus les plus actifs au survol"
+
+msgid "Sorted by boot time (descending). Units managed by systemd dependencies are protected and cannot be disabled."
+msgstr "Tri par durée de démarrage décroissante. Les unités gérées par les dépendances de systemd sont protégées et ne peuvent pas être désactivées."
+
+msgid "Start"
+msgstr "Lancer"
+
+msgid "Startup apps"
+msgstr "Démarrage"
+
+msgid "Startup apps & services"
+msgstr "Applications et services au démarrage"
+
+msgid "Status"
+msgstr "État"
+
+msgid "Stop"
+msgstr "Arrêter"
+
+msgid "Sub"
+msgstr "Sous-état"
+
+msgid "These services are pulled in by dependency (state: static/generated/alias). `systemctl disable` has no effect on them."
+msgstr "Ces services sont chargés par dépendance (état : static/generated/alias). La commande `systemctl disable` n’a aucun effet sur eux."
+
+msgid "Top processes at cursor"
+msgstr "Processus les plus actifs à cet instant"
+
+msgid "Tweak how rproc samples and displays system data."
+msgstr "Réglez la collecte et l’affichage des données système dans rproc."
+
+msgid "Unit"
+msgstr "Unité"
+
+msgid "Usage (last 60s)"
+msgstr "Utilisation (60 dernières s)"
+
+msgid "User"
+msgstr "Utilisateur"
+
+msgid "Version"
+msgstr "Version"
+
+msgid "protected"
+msgstr "protégé"
+
+msgid "systemd system + user units (.service)."
+msgstr "Unités système et utilisateur de systemd (.service)."

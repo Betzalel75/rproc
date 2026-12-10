@@ -10,14 +10,14 @@ fn net(name: &str) -> NetInfo {
 
 #[test]
 fn iface_kind_classifies_by_prefix() {
-    assert_eq!(iface_kind("wlan0"), "Wi-Fi");
-    assert_eq!(iface_kind("wlp3s0"), "Wi-Fi");
-    assert_eq!(iface_kind("wwan0"), "Mobile broadband");
-    assert_eq!(iface_kind("usb0"), "USB tethering");
-    assert_eq!(iface_kind("rndis0"), "USB tethering");
-    assert_eq!(iface_kind("enp0s3"), "Ethernet");
-    assert_eq!(iface_kind("eth0"), "Ethernet");
-    assert_eq!(iface_kind("lo"), "Network");
+    assert_eq!(iface_kind("wlan0"), IfaceKind::Wifi);
+    assert_eq!(iface_kind("wlp3s0"), IfaceKind::Wifi);
+    assert_eq!(iface_kind("wwan0"), IfaceKind::Mobile);
+    assert_eq!(iface_kind("usb0"), IfaceKind::Usb);
+    assert_eq!(iface_kind("rndis0"), IfaceKind::Usb);
+    assert_eq!(iface_kind("enp0s3"), IfaceKind::Ethernet);
+    assert_eq!(iface_kind("eth0"), IfaceKind::Ethernet);
+    assert_eq!(iface_kind("lo"), IfaceKind::Other);
 }
 
 #[test]

@@ -51,7 +51,7 @@ pub(crate) fn format_boot_time(ms: Option<u64>) -> String {
             let total_s = ms / 1_000;
             let min = total_s / 60;
             let s = total_s % 60;
-            format!("{min}m {s}s")
+            format!("{min}{} {s}s", crate::i18n::text("m", " min"))
         }
     }
 }

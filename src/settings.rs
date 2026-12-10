@@ -1,6 +1,8 @@
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
+
+use crate::i18n::{self, Lang};
 
 /// Shared, lock-free settings handle. Cloning is cheap (just an Arc bump);
 /// the sampler thread keeps one clone and reads it each tick, the UI thread
@@ -22,6 +24,8 @@ pub struct Settings {
     /// off at launch, NVML is never loaded and the GPU cards/graphs are hidden.
     /// Read live by the sampler thread (lazy-inits NVML when flipped on).
     gpu_enabled: Arc<AtomicBool>,
+    /// UI language (0 = en, 1 = fr).
+    lang: Arc<AtomicU8>,
 }
 
 impl Default for Settings {
@@ -33,6 +37,7 @@ impl Default for Settings {
             daemon_enabled: Arc::new(AtomicBool::new(false)),
             attribution_enabled: Arc::new(AtomicBool::new(false)),
             gpu_enabled: Arc::new(AtomicBool::new(true)),
+            lang: Arc::new(AtomicU8::new(i18n::detect_system_lang() as u8)),
         }
     }
 }
@@ -71,6 +76,11 @@ impl Settings {
                 "daemon_enabled" => settings
                     .daemon_enabled
                     .store(matches!(value.trim(), "true" | "1"), Ordering::Relaxed),
+                "lang" => {
+                    if let Some(lang) = Lang::from_str(value) {
+                        settings.lang.store(lang as u8, Ordering::Relaxed);
+                    }
+                }
                 "attribution_enabled" => settings
                     .attribution_enabled
                     .store(matches!(value.trim(), "true" | "1"), Ordering::Relaxed),
@@ -106,6 +116,19 @@ impl Settings {
     /// caller is responsible for actually spawning/stopping the daemon.
     pub fn set_daemon_enabled(&self, enabled: bool) {
         self.daemon_enabled.store(enabled, Ordering::Relaxed);
+        self.save();
+    }
+
+    pub fn lang(&self) -> Lang {
+        match self.lang.load(Ordering::Relaxed) {
+            0 => Lang::En,
+            _ => Lang::Fr,
+        }
+    }
+
+    pub fn set_lang(&self, l: Lang) {
+        self.lang.store(l as u8, Ordering::Relaxed);
+        i18n::set_lang(l);
         self.save();
     }
 
@@ -147,8 +170,10 @@ impl Settings {
         let Ok(path) = config_path() else {
             return;
         };
+        let lang_str = self.lang().as_str();
+
         let body = format!(
-            "daemon_enabled={}\nattribution_enabled={}\ngpu_enabled={}\n",
+            "daemon_enabled={}\nattribution_enabled={}\ngpu_enabled={}\nlang={lang_str}\n",
             self.daemon_enabled.load(Ordering::Relaxed),
             self.attribution_enabled.load(Ordering::Relaxed),
             self.gpu_enabled.load(Ordering::Relaxed)

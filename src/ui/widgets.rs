@@ -2,33 +2,35 @@
 //! No rendering lives here anymore — drawing is declared in the `.slint` files
 //! and fed from the glue in this module's siblings.
 
+use crate::i18n::text;
+
 /// Number of samples in the rolling history window (matches sampler config).
 pub const HISTORY_LEN: usize = 60;
 
 pub fn format_bytes(b: u64) -> String {
     let v = b as f64;
     if v >= 1_099_511_627_776.0 {
-        format!("{:.1} TB", v / 1_099_511_627_776.0)
+        format!("{:.1} {}", v / 1_099_511_627_776.0, text("TB", "To"))
     } else if v >= 1_073_741_824.0 {
-        format!("{:.1} GB", v / 1_073_741_824.0)
+        format!("{:.1} {}", v / 1_073_741_824.0, text("GB", "Go"))
     } else if v >= 1_048_576.0 {
-        format!("{:.1} MB", v / 1_048_576.0)
+        format!("{:.1} {}", v / 1_048_576.0, text("MB", "Mo"))
     } else if v >= 1024.0 {
-        format!("{:.0} KB", v / 1024.0)
+        format!("{:.0} {}", v / 1024.0, text("KB", "ko"))
     } else {
-        format!("{b} B")
+        format!("{b} {}", text("B", "o"))
     }
 }
 
 pub fn format_bps(b: f64) -> String {
     if b >= 1_000_000_000.0 {
-        format!("{:.2} GB/s", b / 1_000_000_000.0)
+        format!("{:.2} {}/s", b / 1_000_000_000.0, text("GB", "Go"))
     } else if b >= 1_000_000.0 {
-        format!("{:.1} MB/s", b / 1_000_000.0)
+        format!("{:.1} {}/s", b / 1_000_000.0, text("MB", "Mo"))
     } else if b >= 1_000.0 {
-        format!("{:.0} KB/s", b / 1_000.0)
+        format!("{:.0} {}/s", b / 1_000.0, text("KB", "ko"))
     } else {
-        format!("{:.0} B/s", b)
+        format!("{b:.0} {}/s", text("B", "o"))
     }
 }
 
@@ -37,12 +39,13 @@ pub fn format_duration(secs: u64) -> String {
     let h = (secs % 86400) / 3600;
     let m = (secs % 3600) / 60;
     let s = secs % 60;
+    let min = text("m", " min");
     if d > 0 {
-        format!("{d}d {h}h {m}m")
+        format!("{d}{} {h}h {m}{min}", text("d", "j"))
     } else if h > 0 {
-        format!("{h}h {m}m {s}s")
+        format!("{h}h {m}{min} {s}s")
     } else if m > 0 {
-        format!("{m}m {s}s")
+        format!("{m}{min} {s}s")
     } else {
         format!("{s}s")
     }
@@ -82,7 +85,7 @@ pub fn format_pct_value(v: f64) -> String {
 /// Convert a `samples_ago` offset + sample interval into a human-readable label.
 pub fn format_time_ago(samples_ago: i64, sample_interval_ms: u64) -> String {
     if samples_ago <= 0 {
-        return "now".to_string();
+        return text("now", "maintenant").to_string();
     }
     let interval = sample_interval_ms.max(1) as i64;
     let ms = samples_ago * interval;
@@ -98,7 +101,7 @@ pub fn format_time_ago(samples_ago: i64, sample_interval_ms: u64) -> String {
     } else {
         let minutes = ms / 60_000;
         let secs = (ms % 60_000) / 1000;
-        format!("-{minutes}m {secs:02}s")
+        format!("-{minutes}{} {secs:02}s", text("m", " min"))
     }
 }
 

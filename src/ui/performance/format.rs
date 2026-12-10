@@ -1,24 +1,43 @@
 use std::collections::VecDeque;
 
-fn iface_kind(name: &str) -> &'static str {
+use crate::i18n::m;
+
+#[derive(Debug, PartialEq)]
+enum IfaceKind {
+    Wifi,
+    Mobile,
+    Usb,
+    Ethernet,
+    Other,
+}
+
+fn iface_kind(name: &str) -> IfaceKind {
     if name.starts_with("wl") {
-        "Wi-Fi"
+        IfaceKind::Wifi
     } else if name.starts_with("ww") || name.starts_with("wwan") {
-        "Mobile broadband"
+        IfaceKind::Mobile
     } else if name.starts_with("usb") || name.starts_with("rndis") {
-        "USB tethering"
+        IfaceKind::Usb
     } else if name.starts_with("en") || name.starts_with("eth") {
-        "Ethernet"
+        IfaceKind::Ethernet
     } else {
-        "Network"
+        IfaceKind::Other
     }
 }
 
 pub(super) fn iface_label(nets: &[crate::monitor::system::NetInfo], idx: usize) -> String {
+    let msg = m();
     let Some(n) = nets.get(idx) else {
-        return "Network".to_string();
+        return msg.iface_network.to_string();
     };
     let kind = iface_kind(&n.name);
+    let label = match kind {
+        IfaceKind::Wifi => msg.iface_wifi,
+        IfaceKind::Mobile => msg.iface_mobile,
+        IfaceKind::Usb => msg.iface_usb,
+        IfaceKind::Ethernet => msg.iface_ethernet,
+        IfaceKind::Other => msg.iface_network,
+    };
     let same_kind: Vec<usize> = nets
         .iter()
         .enumerate()
@@ -26,10 +45,10 @@ pub(super) fn iface_label(nets: &[crate::monitor::system::NetInfo], idx: usize) 
         .map(|(i, _)| i)
         .collect();
     if same_kind.len() <= 1 {
-        kind.to_string()
+        label.to_string()
     } else {
         let rank = same_kind.iter().position(|&i| i == idx).unwrap_or(0) + 1;
-        format!("{kind} {rank}")
+        format!("{label} {rank}")
     }
 }
 

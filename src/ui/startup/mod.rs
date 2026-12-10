@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use slint::{ModelRc, SharedString, VecModel};
 
+use crate::i18n::{m, text};
 use crate::monitor::startup::{self, StartupEntry, StartupSource};
 use crate::{MainWindow, StartupRow};
 
@@ -13,7 +14,7 @@ use filter::{format_boot_time, parse_time_filter};
 pub struct State {
     pub entries: Vec<StartupEntry>,
     pub filter: String,
-    pub error: Option<String>,
+    error: Option<(String, String)>,
     normal_model: Rc<VecModel<StartupRow>>,
     critical_model: Rc<VecModel<StartupRow>>,
 }
@@ -46,7 +47,7 @@ impl State {
                 self.error = None;
             }
             Err(e) => {
-                self.error = Some(format!("Failed to toggle {}: {e}", entry.name));
+                self.error = Some((entry.name, e));
             }
         }
     }
@@ -57,11 +58,12 @@ fn ss(s: &str) -> SharedString {
 }
 
 pub fn scope_badge(s: &StartupSource) -> &'static str {
+    let msg = m();
     match s {
-        StartupSource::UserAutostart => "user · autostart",
-        StartupSource::SystemAutostart => "system · autostart",
-        StartupSource::SystemdSystem => "system · systemd",
-        StartupSource::SystemdUser => "user · systemd",
+        StartupSource::UserAutostart => msg.scope_user_autostart,
+        StartupSource::SystemAutostart => msg.scope_system_autostart,
+        StartupSource::SystemdSystem => msg.scope_systemd_system,
+        StartupSource::SystemdUser => msg.scope_systemd_user,
     }
 }
 
@@ -129,5 +131,13 @@ pub fn apply(window: &MainWindow, state: &State) {
     crate::ui::model::sync(&state.critical_model, critical);
     window.set_start_normal(ModelRc::from(state.normal_model.clone()));
     window.set_start_critical(ModelRc::from(state.critical_model.clone()));
-    window.set_start_error(ss(state.error.as_deref().unwrap_or("")));
+    let error = state
+        .error
+        .as_ref()
+        .map_or_else(SharedString::default, |(name, e)| {
+            let prefix = text("Failed to toggle", "Impossible de modifier l’état de");
+            let separator = text(":", "\u{a0}:");
+            ss(&format!("{prefix} {name}{separator} {e}"))
+        });
+    window.set_start_error(error);
 }
